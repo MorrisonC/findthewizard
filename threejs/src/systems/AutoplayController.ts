@@ -408,7 +408,7 @@ export class AutoplayController {
       // already inside interaction range. Stand and interact instead of
       // grinding against it forever (and filing a false navigation P1).
       const here = this.host.getPosition();
-      const nearTask = Math.hypot(task.x - here.x, task.z - here.z) <= 1.8;
+      const nearTask = Math.hypot(task.x - here.x, task.z - here.z) <= 1.0;
       if (nearTask) {
         this.sampleWatchdog(false);
         this.idle();

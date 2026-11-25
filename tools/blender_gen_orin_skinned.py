@@ -260,7 +260,7 @@ def build_orin():
 
     # Export GLB
     bpy.ops.object.select_all(action='SELECT')
-    out_path = "C:/Development/findthewizard/threejs/public/assets/models/gatekeeper_orin_skinned.glb"
+    out_path = "C:/Development/findthewizard/threejs/public/assets/models/gatekeeper_orin.glb"
     bpy.ops.export_scene.gltf(
         filepath=out_path,
         export_format='GLB',

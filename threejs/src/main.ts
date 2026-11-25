@@ -1297,7 +1297,7 @@ function toggleFirstPerson(force?: boolean): void {
 function updateCrosshairVisibility(): void {
   const el = document.getElementById('fp-crosshair');
   if (!el) return;
-  el.classList.toggle('active', firstPersonMode && !isPaused && !isInventoryOpen && !isQuestLogOpen && !isMapOpen && !isLoreOpen);
+  el.classList.toggle('active', firstPersonMode && !isPaused && !isInventoryOpen && !isQuestLogOpen && !isMapOpen && !isLoreOpen && !isCharFolioOpen);
 }
 
 function renderMap(): void {
@@ -3170,7 +3170,10 @@ const loreObjects: LoreObject[] = [
     id: 'LORE_U3',
     sceneId: 'U3',
     name: "Echo Chamber Resonance",
-    pos: { x: 0, y: 0.5, z: -1 },
+    // Keep the lore lectern off the bell's centre line: at (0,-1) it sat
+    // between the player and the Echo Chamber mirror and always claimed the E
+    // press before the puzzle handler.
+    pos: { x: -3.0, y: 0.5, z: 1.2 },
     title: "Archival Record - Echo Chamber",
     text: "A resonance map of the echo chamber:\\n\\n'The chamber amplifies sound. But it also amplifies thought. When you speak in the chamber, your words echo. But the echoes are not your words. They are the words of someone else. Someone who spoke here before you. Someone who will speak here after you. The chamber does not echo the past. It echoes the future. Listen carefully. The future is trying to warn you.'",
   },
@@ -3385,7 +3388,7 @@ const engine = new GameEngine({
 
     let moveZ = 0;
 
-    if (!activeDialogue && !isInventoryOpen && !isQuestLogOpen && !isLoreOpen && !isPaused && !isMapOpen) {
+    if (!activeDialogue && !isInventoryOpen && !isQuestLogOpen && !isLoreOpen && !isPaused && !isMapOpen && !isCharFolioOpen) {
 
       if (firstPersonMode) {
 
@@ -3515,7 +3518,7 @@ const engine = new GameEngine({
 
     }
 
-    if (playerState.keys.shift && isMoving && playerState.stamina > 2 && !playerState.isSneaking && !activeDialogue && !isInventoryOpen && !isQuestLogOpen && !isLoreOpen && !isPaused && !isMapOpen) {
+    if (playerState.keys.shift && isMoving && playerState.stamina > 2 && !playerState.isSneaking && !activeDialogue && !isInventoryOpen && !isQuestLogOpen && !isLoreOpen && !isPaused && !isMapOpen && !isCharFolioOpen) {
 
       playerState.isSprinting = true;
 
@@ -3556,7 +3559,7 @@ const engine = new GameEngine({
 
     // Footstep Sound Synthesis Cadence (Silent while sneaking)
 
-    if (isMoving && !playerState.isSneaking && !activeDialogue && !isInventoryOpen && !isQuestLogOpen && !isLoreOpen && !isPaused && !isMapOpen) {
+    if (isMoving && !playerState.isSneaking && !activeDialogue && !isInventoryOpen && !isQuestLogOpen && !isLoreOpen && !isPaused && !isMapOpen && !isCharFolioOpen) {
 
       footstepTimer -= dt;
 
@@ -3881,19 +3884,19 @@ const engine = new GameEngine({
 
       trueMirrorMesh.traverse((node) => {
 
-        if (node instanceof THREE.Mesh && node.material && 'emissive' in node.material) {
+        if (node instanceof THREE.Mesh && node.material && node.material.name === 'VK_Mirror_Violet_Surface' && 'emissive' in node.material) {
 
           if (truthLensActive) {
 
             node.material.emissive.setHex(0xfbbf24);
 
-            node.material.emissiveIntensity = 1.4;
+            node.material.emissiveIntensity = 0.9;
 
           } else {
 
             node.material.emissive.setHex(0x38bdf8);
 
-            node.material.emissiveIntensity = 0.5;
+            node.material.emissiveIntensity = 0.6;
 
           }
 
@@ -4787,6 +4790,27 @@ const [
   gltfLoader.loadAsync('assets/models/starlight_planter.glb').then((g) => g.scene),
 ]);
 void gateArchModel;
+// The mirror-lock glass shipped as a hot magenta emissive oval. Retune it to
+// dark violet glass with a readable violet rune glow; the HM1 frame tint loop
+// below now only touches this named glass material, not the bronze frame.
+mirrorLockModel.traverse((node) => {
+  if (!(node instanceof THREE.Mesh)) return;
+  const mats = Array.isArray(node.material) ? node.material : [node.material];
+  for (const mat of mats) {
+    const std = mat as THREE.MeshStandardMaterial;
+    if (std.name === 'VK_Mirror_Violet_Surface') {
+      std.color.set(0x1b2333);
+      std.emissive.set(0x2a1540);
+      std.emissiveIntensity = 0.35;
+      std.metalness = 0.82;
+      std.roughness = 0.08;
+    } else if (std.name === 'VK_Veil_Amethyst') {
+      std.color.set(0x7c4bb0);
+      std.emissive.set(0x9a5ce0);
+      std.emissiveIntensity = 1.1;
+    }
+  }
+});
 [
   archivalLecternModel,
 
@@ -9132,6 +9156,27 @@ function spawnExitPortal(
   }).catch(() => {});
 }
 
+function tuneMirrorGlass(root: THREE.Object3D): void {
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    const mats = Array.isArray(node.material) ? node.material : [node.material];
+    for (const mat of mats) {
+      const std = mat as THREE.MeshStandardMaterial;
+      if (std.name === 'VK_Mirror_Violet_Surface') {
+        std.color.set(0x1b2333);
+        std.emissive.set(0x2a1540);
+        std.emissiveIntensity = 0.35;
+        std.metalness = 0.82;
+        std.roughness = 0.08;
+      } else if (std.name === 'VK_Veil_Amethyst') {
+        std.color.set(0x7c4bb0);
+        std.emissive.set(0x9a5ce0);
+        std.emissiveIntensity = 1.1;
+      }
+    }
+  });
+}
+
 function buildGenericScene(id: SceneId): THREE.Group {
 
   currentBuildingSceneId = id;
@@ -9241,10 +9286,12 @@ function buildGenericScene(id: SceneId): THREE.Group {
     void PuzzleFactory.spawn('mirror_lock', { x: 0, y: 0.1, z: -2.5 }).then((h) => {
 
       mirrorMesh = h.group;
+      tuneMirrorGlass(mirrorMesh);
       mirrorMesh.traverse((node) => { if (node instanceof THREE.Mesh) node.castShadow = true; });
       group.add(mirrorMesh);
     }).catch(() => {
       mirrorMesh = mirrorLockModel.clone();
+      tuneMirrorGlass(mirrorMesh);
       mirrorMesh.position.set(0, 0.1, -2.5);
       mirrorMesh.traverse((node) => { if (node instanceof THREE.Mesh) node.castShadow = true; });
       group.add(mirrorMesh);
@@ -9377,6 +9424,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     group.add(shell);
     const mirrorL = mirrorLockModel.clone();
+    tuneMirrorGlass(mirrorL);
     mirrorL.position.set(-4.5, 0.1, 0);
 
     mirrorL.rotation.y = Math.PI / 2;
@@ -9384,6 +9432,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
     group.add(mirrorL);
 
     const mirrorR = mirrorLockModel.clone();
+    tuneMirrorGlass(mirrorR);
 
     mirrorR.position.set(4.5, 0.1, 0);
 
@@ -9392,6 +9441,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
     group.add(mirrorR);
 
     trueMirrorMesh = mirrorLockModel.clone();
+    tuneMirrorGlass(trueMirrorMesh);
 
     trueMirrorMesh.position.set(0, 0.1, -4.8);
 
@@ -10966,6 +11016,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
     group.add(shell);
     if (id === 'U3') {
       mirrorMesh = mirrorLockModel.clone();
+      tuneMirrorGlass(mirrorMesh);
       mirrorMesh.position.set(0, 0.1, -2.5);
       mirrorMesh.traverse((node) => { if (node instanceof THREE.Mesh) node.castShadow = true; });
       group.add(mirrorMesh);
@@ -14786,7 +14837,7 @@ function updateFpViewmodel(dt: number): void {
   // the whole screen when a swing happens in first person. Hide it there.
   const trail = engine.scene.getObjectByName('WeaponTrailRibbon');
   if (trail) trail.visible = !firstPersonMode;
-  const overlayOpen = isPaused || isInventoryOpen || isQuestLogOpen || isMapOpen || isLoreOpen || !!activeDialogue;
+  const overlayOpen = isPaused || isInventoryOpen || isQuestLogOpen || isMapOpen || isLoreOpen || isCharFolioOpen || !!activeDialogue;
   fpViewmodel.visible = firstPersonMode && !overlayOpen;
   if (!fpViewmodel.visible) return;
 
@@ -15049,6 +15100,14 @@ window.addEventListener('keydown', (e) => {
     if (isQuestLogOpen) {
 
       toggleQuestLog();
+
+      return;
+
+    }
+
+    if (isCharFolioOpen) {
+
+      toggleCharacterFolio();
 
       return;
 
@@ -15488,6 +15547,15 @@ const savedOrigin = localStorage.getItem('veilkeep.origin.v1');
 titlePromise.then(() => {
 
   const bootEngine = (): void => {
+
+    // Face the courtyard gate on a fresh boot/continue. The old default yaw
+    // pointed at the south parapet, so the first thing a new player saw was a
+    // blank wall instead of the brambles and the objective.
+    playerMesh.rotation.y = Math.PI;
+    if (firstPersonMode) {
+      fpYaw = Math.PI;
+      fpPitch = -0.06;
+    }
 
     engine.start();
 
@@ -16322,7 +16390,7 @@ const autoplayHost: AutoplayHost = {
   },
 
   hasDialogue: () => !!activeDialogue,
-  isInputBlocked: () => isPaused || isInventoryOpen || isQuestLogOpen || isMapOpen || isLoreOpen || !!activeDialogue,
+  isInputBlocked: () => isPaused || isInventoryOpen || isQuestLogOpen || isMapOpen || isLoreOpen || isCharFolioOpen || !!activeDialogue || !!(mainChar && mainChar.combat && mainChar.combat.busy),
 
   advanceDialogue: (dt) => autoDialogueTick(dt),
 
