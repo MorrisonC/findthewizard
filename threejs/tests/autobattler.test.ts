@@ -4,6 +4,7 @@ import {
   SCENE_PLANS,
   TOTAL_TASKS,
   completedTaskCount,
+  isEmptyScenePlan,
   nextGoal,
   nextPendingTask,
   planRoute,
@@ -12,7 +13,15 @@ import {
   type AutoProgressState,
 } from '../src/autobattler/Campaign';
 import { FORTRESS_EXITS, doorRequirementsMet } from '../src/data/doorGraph';
-import { findPath, hasLineOfSight, isBlockedAt, doorApproachPoint, type ObstacleRect } from '../src/autobattler/Pathfinder';
+import {
+  DEFAULT_BOUNDS,
+  doorApproachPoint,
+  findNearestWalkablePoint,
+  findPath,
+  hasLineOfSight,
+  isBlockedAt,
+  type ObstacleRect,
+} from '../src/autobattler/Pathfinder';
 import manifest from '../src/data/world_manifest.json';
 
 const sceneIds = (manifest.mvpVerticalSliceScenes as { id: string }[]).map((s) => s.id);
@@ -106,6 +115,49 @@ describe('Fortress door graph', () => {
     expect(route).toContain('GH2');
     expect(route).toContain('HM1');
   });
+
+  it('routes out of MZ1, OW9, RC9, JC1 and WR1 to downstream campaign scenes (VK-P8-008)', () => {
+    const canUseWith = (
+      items: string[] = [],
+      puzzles: string[] = [],
+      abilities: string[] = [],
+    ) => {
+      const inv = new Set(items);
+      const puz = new Set(puzzles);
+      const ab = new Set(abilities);
+      return (door: { requires?: readonly string[] }) =>
+        doorRequirementsMet(door.requires ?? [], inv, puz, ab);
+    };
+
+    // MZ1 -> GH1 -> GH2 (with Iron Nail) and -> HM1 (with Mirror Lock)
+    expect(planRoute('MZ1', 'GH1', FORTRESS_EXITS, canUseWith())).toEqual(['MZ1', 'GH1']);
+    expect(planRoute('MZ1', 'GH2', FORTRESS_EXITS, canUseWith())).toBeNull();
+    expect(planRoute('MZ1', 'GH2', FORTRESS_EXITS, canUseWith(['ITEM_IRON_NAIL']))).toEqual([
+      'MZ1', 'GH1', 'GH2',
+    ]);
+    expect(
+      planRoute('MZ1', 'HM1', FORTRESS_EXITS, canUseWith(['ITEM_IRON_NAIL'], ['PUZZLE_MIRROR_LOCK'])),
+    ).toEqual(['MZ1', 'GH1', 'GH2', 'GH3', 'HM1']);
+
+    // OW9 -> OW1 -> GH1
+    expect(planRoute('OW9', 'GH1', FORTRESS_EXITS, canUseWith())).toEqual(['OW9', 'OW1', 'GH1']);
+
+    // RC9 -> RC1 -> HM1 -> BQ1 (with True Mirror)
+    expect(planRoute('RC9', 'HM1', FORTRESS_EXITS, canUseWith())).toEqual(['RC9', 'RC1', 'HM1']);
+    expect(planRoute('RC9', 'BQ1', FORTRESS_EXITS, canUseWith([], ['PUZZLE_TRUE_MIRROR']))).toEqual([
+      'RC9', 'RC1', 'HM1', 'BQ1',
+    ]);
+
+    // JC1 -> SQ1 -> OW1 -> GH1 -> GH4
+    expect(planRoute('JC1', 'GH4', FORTRESS_EXITS, canUseWith())).toEqual([
+      'JC1', 'SQ1', 'OW1', 'GH1', 'GH4',
+    ]);
+
+    // WR1 -> S00 -> OW1 -> GH1 -> GH2 -> GH3 -> HM1
+    expect(
+      planRoute('WR1', 'HM1', FORTRESS_EXITS, canUseWith(['ITEM_IRON_NAIL'], ['PUZZLE_MIRROR_LOCK'])),
+    ).toEqual(['WR1', 'S00', 'OW1', 'GH1', 'GH2', 'GH3', 'HM1']);
+  });
 });
 
 describe('Auto-battler campaign', () => {
@@ -115,19 +167,57 @@ describe('Auto-battler campaign', () => {
     for (const id of sceneIds) expect(CAMPAIGN_ORDER).toContain(id);
   });
 
-  it('defines a plan and sensible coordinates for every scene', () => {
-    for (const id of sceneIds) {
+  it('defines a valid SCENE_PLANS entry and in-bounds task coordinates for every scene in CAMPAIGN_ORDER', () => {
+    const manifestBounds = new Map(
+      (manifest.mvpVerticalSliceScenes as { id: string; bounds?: { width: number; height: number } }[]).map(
+        (s) => [s.id, s.bounds ?? { width: 12, height: 12 }],
+      ),
+    );
+    for (const id of CAMPAIGN_ORDER) {
       const plan = SCENE_PLANS[id];
       expect(plan, `missing plan for ${id}`).toBeDefined();
       expect(plan.sceneId).toBe(id);
+      const b = manifestBounds.get(id);
+      expect(b, `missing manifest entry for ${id}`).toBeDefined();
+      const hw = (b?.width ?? 12) / 2;
+      const hh = (b?.height ?? 12) / 2;
       for (const task of plan.tasks) {
         if (task.kind === 'clear') continue;
         expect(typeof task.x, `${task.id} x`).toBe('number');
         expect(typeof task.z, `task ${task.id} z`).toBe('number');
+        expect(task.x as number, `${task.id} x inside [-hw, hw]`).toBeGreaterThanOrEqual(-hw);
+        expect(task.x as number, `${task.id} x inside [-hw, hw]`).toBeLessThanOrEqual(hw);
+        expect(task.z as number, `${task.id} z inside [-hh, hh]`).toBeGreaterThanOrEqual(-hh);
+        expect(task.z as number, `${task.id} z inside [-hh, hh]`).toBeLessThanOrEqual(hh);
+        expect(task.x as number, `${task.id} x inside DEFAULT_BOUNDS`).toBeGreaterThanOrEqual(DEFAULT_BOUNDS.minX);
+        expect(task.x as number, `${task.id} x inside DEFAULT_BOUNDS`).toBeLessThanOrEqual(DEFAULT_BOUNDS.maxX);
+        expect(task.z as number, `${task.id} z inside DEFAULT_BOUNDS`).toBeGreaterThanOrEqual(DEFAULT_BOUNDS.minZ);
+        expect(task.z as number, `${task.id} z inside DEFAULT_BOUNDS`).toBeLessThanOrEqual(DEFAULT_BOUNDS.maxZ);
         expect(task.radius ?? 1.2).toBeGreaterThan(0);
       }
     }
     expect(TOTAL_TASKS).toBeGreaterThan(30);
+    for (const optional of ['MZ1', 'OW9', 'RC9', 'JC1', 'WR1']) {
+      expect(isEmptyScenePlan(optional), `${optional} should be an empty-task scene`).toBe(true);
+    }
+  });
+
+  it('skips gated goals when nextGoal receives a reachability predicate', () => {
+    const state = emptyState();
+    const s = mutable(state);
+    for (const id of ['S00', 'OW1', 'OW9', 'GH1', 'MZ1', 'GH2', 'GH3', 'WR1']) {
+      s.visited.add(id);
+      for (const task of SCENE_PLANS[id].tasks) applyTaskReward(id, task, state);
+    }
+    // Block the door into HM1 in the reachability predicate; nextGoal should skip HM1 -> CR1.
+    const goal = nextGoal(state, (target) => {
+      const route = planRoute('WR1', target, FORTRESS_EXITS, (door) =>
+        door.to !== 'HM1' &&
+        doorRequirementsMet(door.requires ?? [], state.inventory, state.solvedPuzzles, state.abilities),
+      );
+      return route !== null;
+    });
+    expect(goal).toBe('CR1');
   });
 
   it('walks the whole campaign, respecting gates and clearing every task', () => {
@@ -224,5 +314,64 @@ describe('Pathfinder', () => {
     const approach = doorApproachPoint({ x: 0, z: -4.8 });
     expect(approach.z).toBeGreaterThan(-4.8);
     expect(hasLineOfSight({ x: 0, z: 3 }, approach, walls)).toBe(true);
+  });
+
+  it('recovers when start is slightly inside an inflated obstacle cell', () => {
+    // Mimics MZ1's west hedge row at x = -5.5 (hx = 0.45) + DEFAULT_RADIUS 0.48 -> blocked up to x = -4.57.
+    const hedge: ObstacleRect = { x: -5.5, z: -3, hx: 0.45, hz: 2.0 };
+    const start = { x: -4.8, z: -3 };
+    const goal = { x: 0, z: -16 };
+    const expandedBounds = { minX: -17.5, maxX: 17.5, minZ: -17.5, maxZ: 17.5 };
+
+    expect(isBlockedAt(start.x, start.z, [hedge])).toBe(true);
+    const path = findPath(start, goal, [hedge], expandedBounds);
+    expect(path.length).toBeGreaterThan(0);
+    // First waypoint must pull the player out onto unblocked floor rather than being shifted away.
+    expect(isBlockedAt(path[0].x, path[0].z, [hedge])).toBe(false);
+    expect(path[0].x).toBeGreaterThan(-4.6);
+    const last = path[path.length - 1];
+    expect(Math.hypot(last.x - goal.x, last.z - goal.z)).toBeLessThan(0.6);
+  });
+
+  it('recovers when goal is slightly inside an inflated obstacle cell', () => {
+    // Target sits slightly inside the north wall's inflated margin (wall at z = -6.2, hz = 0.25 -> blocked z <= -5.47).
+    const start = { x: 0, z: 2 };
+    const goal = { x: 0, z: -5.65 };
+
+    expect(isBlockedAt(goal.x, goal.z, walls)).toBe(true);
+    const path = findPath(start, goal, walls);
+    expect(path.length).toBeGreaterThan(0);
+    for (const point of path) {
+      expect(isBlockedAt(point.x, point.z, walls)).toBe(false);
+    }
+    const last = path[path.length - 1];
+    expect(Math.hypot(last.x - goal.x, last.z - goal.z)).toBeLessThan(1.0);
+  });
+
+  it('recovers when both start and goal sit inside inflated obstacle margins', () => {
+    const pillar: ObstacleRect = { x: 0, z: 0, hx: 1.5, hz: 0.5 };
+    const obstacles = [...walls, pillar];
+    const start = { x: 0, z: 5.7 }; // inside south wall margin
+    const goal = { x: 0, z: -5.7 }; // inside north wall margin
+
+    expect(isBlockedAt(start.x, start.z, obstacles)).toBe(true);
+    expect(isBlockedAt(goal.x, goal.z, obstacles)).toBe(true);
+    const path = findPath(start, goal, obstacles);
+    expect(path.length).toBeGreaterThan(1);
+    for (const point of path) {
+      expect(isBlockedAt(point.x, point.z, obstacles)).toBe(false);
+    }
+    const last = path[path.length - 1];
+    expect(Math.hypot(last.x - goal.x, last.z - goal.z)).toBeLessThan(1.0);
+  });
+
+  it('snaps findNearestWalkablePoint to the side facing preferToward', () => {
+    const hedge: ObstacleRect = { x: 0, z: 0, hx: 0.45, hz: 2.0 };
+    const snappedEast = findNearestWalkablePoint({ x: 0, z: 0 }, [hedge], DEFAULT_BOUNDS, 0.48, 0.5, { x: 4, z: 0 });
+    const snappedWest = findNearestWalkablePoint({ x: 0, z: 0 }, [hedge], DEFAULT_BOUNDS, 0.48, 0.5, { x: -4, z: 0 });
+    expect(snappedEast).not.toBeNull();
+    expect(snappedWest).not.toBeNull();
+    expect((snappedEast as { x: number }).x).toBeGreaterThan(0);
+    expect((snappedWest as { x: number }).x).toBeLessThan(0);
   });
 });

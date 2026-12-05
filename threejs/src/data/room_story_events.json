@@ -1,0 +1,3994 @@
+[
+  {
+    "sceneId": "S00",
+    "wing": "Approach",
+    "purpose": "Establishes Kaelen's shipwreck arrival beneath Veilkeep's frozen crag and Sable's contract to recover Cynthia's shattered music box.",
+    "engagementHook": "Un-shutter the terrace oil-reflectors to drive back aether-brambles while decoding Sable's reef-salt signal brazier.",
+    "focalProp": {
+      "id": "STORY_PROP_S00",
+      "label": "Reef-Salt Signal Brazier",
+      "model": "/assets/models/props/colosseum_brazier.glb",
+      "position": [-4.2, 0, -3.4],
+      "scale": 1.05,
+      "animation": "pulse",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#0f172a",
+      "fogDensity": 0.022,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_S00_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Guildmaster Sable [via Starlight Raven]",
+        "text": "The skiff is splinters on the reef, Voss, and the tide does not turn twice. Walk softly on those sunken flagstones—Veilkeep remembers every footstep.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_S00_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Kaelen Voss",
+        "text": "Eighty winters inside, fourteen outside, and not a single lantern burning dry. Something beneath the brambles is humming in three-quarter time.",
+        "sfx": "chime",
+        "cameraPulse": 0.06
+      },
+      {
+        "id": "BEAT_S00_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Guildmaster Sable [via Starlight Raven]",
+        "text": "That brazier burned the night Vaelor sealed the bridge. Smell the salt and sulfur—someone tried to signal Greyport before the glass closed over them.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "rationalism",
+        "moonsReward": 12
+      },
+      {
+        "id": "BEAT_S00_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Kaelen Voss",
+        "text": "The aether-brambles recoil like scalded snakes. The Outer Wards gate stands open—let's see what eighty winters of grief built.",
+        "sfx": "chime",
+        "cameraPulse": 0.12
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Reef-Salt Signal Brazier",
+      "title": "The Last Unsent Signal",
+      "inspectText": "Beneath cold ash lies a half-melted brass semaphore plate addressed to Greyport Harbor, stamped with Lady Cynthia's swallow crest.",
+      "choiceA": {
+        "label": "Pocket the brass plate to return Cynthia's final message",
+        "outcomeText": "Kaelen wraps the warm brass in oilcloth. Whoever lit this fire wanted the outside world to remember her name.",
+        "conviction": "empathy",
+        "moons": 12
+      },
+      "choiceB": {
+        "label": "Scrape the sulfur-glass crust to gauge the ward's age",
+        "outcomeText": "The vitrified slag confirms Sable's math: the barrier has cycled fifty-seven thousand false dawns without losing pressure.",
+        "conviction": "rationalism",
+        "moons": 14
+      }
+    }
+  },
+  {
+    "sceneId": "OW1",
+    "wing": "Outer Wards",
+    "purpose": "Reveals the Panopticon's automated surveillance and introduces the mechanical paranoia governing Veilkeep's outer perimeter.",
+    "engagementHook": "Track the sweeping panopticon gaze beam, gather an iron nail and brass cog, and blind the lens using the courtyard's sightline table.",
+    "focalProp": {
+      "id": "STORY_PROP_OW1",
+      "label": "Panopticon Sightline Table",
+      "model": "/assets/models/props/barracks_wartable.glb",
+      "position": [-4.4, 0, -3.6],
+      "scale": 1.1,
+      "animation": "pulse",
+      "accentColor": "#f59e0b"
+    },
+    "ambientMood": {
+      "fogHex": "#141a2b",
+      "fogDensity": 0.02,
+      "accentHex": "#f59e0b"
+    },
+    "beats": [
+      {
+        "id": "BEAT_OW1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "A courtyard built like a clock-face, with one sleepless brass eye sweeping the cobbles. Vaelor never trusted stone alone to keep the world out.",
+        "sfx": "bell",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_OW1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Archillusionist Vaelor [Echo]",
+        "text": "Every shadow has an angle, Kaelen. Step into the light and let my house measure whether you still belong to it.",
+        "sfx": "whisper",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_OW1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Chalk arcs mark every sentry's blind spot—and someone scratched a second set of angles in fingernail marks toward the Gatehouse.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "rationalism",
+        "moonsReward": 14
+      },
+      {
+        "id": "BEAT_OW1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Guildmaster Sable [via Starlight Raven]",
+        "text": "The brass eye weeps soot and shudders blind. Clean work, Shadowhand—now press on to Orin's portcullis before the shift resets.",
+        "sfx": "shatter",
+        "cameraPulse": 0.16
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Study the Panopticon Sightline Table",
+      "title": "Watchmen's Blind-Arcs",
+      "inspectText": "Lead pins chart every patrol route across the Outer Wards; one pin is driven straight through the word 'DAWN' with bitter precision.",
+      "choiceA": {
+        "label": "Memorize the dead-zones to slip past unharmed",
+        "outcomeText": "You plot the three-second sweep intervals, turning Vaelor's own geometry into a cloak of shadows.",
+        "conviction": "rationalism",
+        "moons": 14
+      },
+      "choiceB": {
+        "label": "Remove the lead pins so the patrolling shades lose their leash",
+        "outcomeText": "Without their strict firing lines, the courtyard sentries hesitate—if only for a heartbeat of mercy.",
+        "conviction": "empathy",
+        "moons": 12
+      }
+    }
+  },
+  {
+    "sceneId": "GH1",
+    "wing": "Gatehouse",
+    "purpose": "Confronts the player with Gatekeeper Orin's fracturing memory—the first human cost of Vaelor's eternal night.",
+    "engagementHook": "Examine Orin's tally-desk for iron-nail grounding clues and choose compassion, bluff, or force at the portcullis.",
+    "focalProp": {
+      "id": "STORY_PROP_GH1",
+      "label": "Orin's Tally-Desk & Halberd Ledger",
+      "model": "/assets/models/props/barracks_wartable.glb",
+      "position": [-4.2, 0, -3.8],
+      "scale": 1.0,
+      "animation": "sway",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#1c1917",
+      "fogDensity": 0.024,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_GH1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Gatekeeper Orin",
+        "text": "Forty winters on one flagstone, and my relief watch still hasn't crossed the drawbridge... Who walks there? Speak a real name!",
+        "sfx": "bell",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_GH1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Kaelen Voss",
+        "text": "Violet sparks drip from his halberd ferrule. He's half-man, half-echo—held upright only by habit and Vaelor's spell.",
+        "sfx": "whisper",
+        "cameraPulse": 0.07
+      },
+      {
+        "id": "BEAT_GH1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Gatekeeper Orin",
+        "text": "Do not read the last page, stranger... I wrote my sister's name down a hundred times so the mist wouldn't eat it, and now I can't read my own ink.",
+        "sfx": "chime",
+        "cameraPulse": 0.15,
+        "convictionAxis": "empathy",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Read Orin's Tally-Desk & Halberd Ledger",
+      "title": "The Unrelieved Watch",
+      "inspectText": "Every entry reads 'Midnight: Relief late. Snow on the Lower Mill road.' In the margin, a child's sketch of a swallow is taped with wax.",
+      "choiceA": {
+        "label": "Tap a cold iron nail beside his sister's name to steady the ink",
+        "outcomeText": "The wavering violet letters harden into plain black gall. Orin exhales, remembering the smell of his mother's stove.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Pocket the portcullis counterweight schedule tucked in the spine",
+        "outcomeText": "Sentimental attachments dull a thief's edge; the gear ratios in the back cover are worth far more inside.",
+        "conviction": "solipsism",
+        "moons": 16
+      }
+    }
+  },
+  {
+    "sceneId": "GH2",
+    "wing": "Gatehouse",
+    "purpose": "Demonstrates how Veilkeep binds physical locks to optical illusion through the Gatehouse Mirror Lock.",
+    "engagementHook": "Align the three bronze mirrors to 45/90/135 degrees—or ground-fault the lock with iron—using clues from the optician's bench.",
+    "focalProp": {
+      "id": "STORY_PROP_GH2",
+      "label": "Optician's Calibration Bench",
+      "model": "/assets/models/props/barracks_wartable.glb",
+      "position": [-4.0, 0, -3.2],
+      "scale": 1.0,
+      "animation": "pulse",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#0f1c2e",
+      "fogDensity": 0.021,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_GH2_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "Silvered mirrors aimed at a dead-bolt of solid brass. Vaelor locks his doors with light so no common pick can argue with them.",
+        "sfx": "chime",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_GH2_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.5,
+        "speaker": "Lady Cynthia Vaelor [Echo]",
+        "text": "Don't look too long into the middle glass, Kaelen—it shows who you were before you learned to steal.",
+        "sfx": "whisper",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_GH2_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Forty-five, ninety, one-thirty-five. The optician etched the true bounce angles under a coating of jeweler's rouge.",
+        "sfx": "pickup",
+        "cameraPulse": 0.13,
+        "convictionAxis": "rationalism",
+        "moonsReward": 14
+      },
+      {
+        "id": "BEAT_GH2_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "Three beams lock into a single white spear; the inner portcullis ratchets upward with a thunder of ancient iron.",
+        "sfx": "bell",
+        "cameraPulse": 0.18
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Examine the Optician's Calibration Bench",
+      "title": "Refraction Ratios",
+      "inspectText": "Brass protractors and cracked lenses rest beside an unsent resignation letter from Veilkeep's master glasswright.",
+      "choiceA": {
+        "label": "Copy the exact mirror refraction formula into your cipher-book",
+        "outcomeText": "Every optical ward in the keep shares this prism constant—Vaelor's magic is just geometry dressed in velvet.",
+        "conviction": "rationalism",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Shatter the spy-lens aimed at the Servants' stairwell",
+        "outcomeText": "You crush the brass eyepiece underfoot. Whoever still hides below gets one less eye watching their back.",
+        "conviction": "empathy",
+        "moons": 13
+      }
+    }
+  },
+  {
+    "sceneId": "GH3",
+    "wing": "Gatehouse",
+    "purpose": "Stages the decisive confrontation with Gatehouse Captain Brutus and unlocks the upper fortress crossroads.",
+    "engagementHook": "Weigh lethal combat against counterweight-cage sabotage or stealth pickpocketing around Brutus's bastion war-map.",
+    "focalProp": {
+      "id": "STORY_PROP_GH3",
+      "label": "Captain Brutus's Bastion Map",
+      "model": "/assets/models/props/barracks_wartable.glb",
+      "position": [4.2, 0, -3.8],
+      "scale": 1.15,
+      "animation": "pulse",
+      "accentColor": "#ef4444"
+    },
+    "ambientMood": {
+      "fogHex": "#231215",
+      "fogDensity": 0.023,
+      "accentHex": "#ef4444"
+    },
+    "beats": [
+      {
+        "id": "BEAT_GH3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "Chain-winches overhead, iron cleaver marks in the flagstones. Brutus holds this landing like an executioner waiting for a bell.",
+        "sfx": "bell",
+        "cameraPulse": 0.14
+      },
+      {
+        "id": "BEAT_GH3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 7.5,
+        "speaker": "Guildmaster Sable [via Starlight Raven]",
+        "text": "Take his Shadow Mantle if you must, Voss—or drop the iron counterweight cage on his boots and keep your blade clean.",
+        "sfx": "whisper",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_GH3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Brutus circled three breaches in red chalk—Halls of Mirrors, the Void Threshold, and the Relativity Stair. He wasn't guarding against invaders; he was holding the keep together.",
+        "sfx": "pickup",
+        "cameraPulse": 0.15,
+        "convictionAxis": "rationalism",
+        "moonsReward": 18
+      },
+      {
+        "id": "BEAT_GH3_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Kaelen Voss",
+        "text": "The bastion is quiet. With the Gatehouse Key in hand, the deeper wings of Veilkeep open like a cracked watchcase.",
+        "sfx": "chime",
+        "cameraPulse": 0.16
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect Captain Brutus's Bastion Map",
+      "title": "The Captain's Standing Orders",
+      "inspectText": "Pinned beneath a rusted cleaver lies an order signed by Vaelor: 'Let none depart with the child's song, lest the walls forget their mortar.'",
+      "choiceA": {
+        "label": "Claim the ciphered patrol signet for your own leverage",
+        "outcomeText": "Authority in Veilkeep belongs to whoever carries the seal; you slide the cold iron ring onto your thumb.",
+        "conviction": "solipsism",
+        "moons": 18
+      },
+      "choiceB": {
+        "label": "Cut the counterweight safety pin to spare a bloody duel",
+        "outcomeText": "A clean trap beats a corpse on the landing—even Vaelor's dogs deserve a chance to wake up.",
+        "conviction": "empathy",
+        "moons": 16
+      }
+    }
+  },
+  {
+    "sceneId": "B1",
+    "wing": "Barracks",
+    "purpose": "Connects the Outer Wards to the Trophy Hall and Chronomantic Scriptorium through the abandoned garrison postern.",
+    "engagementHook": "Read the frozen watch-rotation board to anticipate patrol rhythms and claim tucked-away garrison silver.",
+    "focalProp": {
+      "id": "STORY_PROP_B1",
+      "label": "Garrison Shift-Bell Table",
+      "model": "/assets/models/props/barracks_wartable.glb",
+      "position": [-3.9, 0, -3.6],
+      "scale": 1.0,
+      "animation": "pulse",
+      "accentColor": "#f59e0b"
+    },
+    "ambientMood": {
+      "fogHex": "#1c1917",
+      "fogDensity": 0.022,
+      "accentHex": "#f59e0b"
+    },
+    "beats": [
+      {
+        "id": "BEAT_B1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.3,
+        "speaker": "Kaelen Voss",
+        "text": "Cold tea in tin mugs, boots lined up by regulation—not a single soldier came back from the night the lockdown bell tolled.",
+        "sfx": "bell",
+        "cameraPulse": 0.07
+      },
+      {
+        "id": "BEAT_B1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Clockwork Echo",
+        "text": "Second watch, relieve the Trophy Hall! Second watch, report to the Scriptorium—the sand is running upward again!",
+        "sfx": "whisper",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_B1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Sixty names crossed out in neat clerk's hand, replaced with 'AUTOMATON SUBSTITUTE.' Vaelor didn't dismiss his garrison—he recast them.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "empathy",
+        "moonsReward": 13
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Check the Garrison Shift-Bell Table",
+      "title": "The Empty Roster",
+      "inspectText": "A brass shift-bell sits bolted beside a drawer of unclaimed pay-chits stamped in tarnished silver moons.",
+      "choiceA": {
+        "label": "Ring the dismissal chime once so the lingering echoes can stand down",
+        "outcomeText": "A soft brass tremor settles the dust along the bunks; the ghostly marching cadence fades into peace.",
+        "conviction": "empathy",
+        "moons": 13
+      },
+      "choiceB": {
+        "label": "Sweep the unclaimed pay-chits into your belt pouch",
+        "outcomeText": "Dead men spend no silver, and Sable pays bonuses only to thieves who survive the night.",
+        "conviction": "solipsism",
+        "moons": 16
+      }
+    }
+  },
+  {
+    "sceneId": "GH4",
+    "wing": "Gatehouse",
+    "purpose": "Provides the vertical steam-vent smuggling route from the Gatehouse up into the Astronomy Tower.",
+    "engagementHook": "Time steam gusts against the flue-draft telemetry board to ascend cleanly into the Star Chamber.",
+    "focalProp": {
+      "id": "STORY_PROP_GH4",
+      "label": "Flue-Draft Telemetry Board",
+      "model": "/assets/models/props/barracks_wartable.glb",
+      "position": [3.8, 0, -3.2],
+      "scale": 0.95,
+      "animation": "sway",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#162032",
+      "fogDensity": 0.028,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_GH4_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "Scalding boiler draft rising from the belly of the crag. Smugglers and chimney-sweeps always knew Veilkeep's ribs better than its lords.",
+        "sfx": "gravity",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_GH4_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Astronomer-Captain Oryn [Echo]",
+        "text": "Close the lower damper! The soot clouds my meridian glass—I cannot measure the drift if the furnace screams!",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_GH4_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Pressure peaks at one hundred sixty PSI right before False Dawn. Bleed the bypass valve here and the flue turns into a ladder straight to the stars.",
+        "sfx": "pickup",
+        "cameraPulse": 0.13,
+        "convictionAxis": "rationalism",
+        "moonsReward": 13
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Adjust the Flue-Draft Telemetry Board",
+      "title": "Boiler Pressure Venting",
+      "inspectText": "Copper manometers quiver in the red while an oil-rag marks the secret service latch leading toward the Star Chamber.",
+      "choiceA": {
+        "label": "Calibrate the dampers to clear soot from the Astronomy Tower",
+        "outcomeText": "The hissing roar drops to a steady hum, clearing the upper lenses for whoever still watches the sky.",
+        "conviction": "rationalism",
+        "moons": 14
+      },
+      "choiceB": {
+        "label": "Vent the steam back down into the guard stair to mask your trail",
+        "outcomeText": "Scalding white fog floods the corridor behind you—nobody follows Kaelen Voss through a blind flue.",
+        "conviction": "solipsism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "SQ1",
+    "wing": "Servants' Hall",
+    "purpose": "Introduces Grand Butler Bartholomew Sterling's tireless household ritual and connects the keep's downstairs backbone.",
+    "engagementHook": "Uncover Cynthia's childhood hiding notes in the silver service ledger before descending to the Undercrypt or Music Salon.",
+    "focalProp": {
+      "id": "STORY_PROP_SQ1",
+      "label": "Bartholomew's Silver Service Ledger",
+      "model": "/assets/models/props/barracks_wartable.glb",
+      "position": [-4.1, 0, -3.6],
+      "scale": 1.0,
+      "animation": "float",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#1c1824",
+      "fogDensity": 0.02,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_SQ1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Mister Bartholomew Sterling",
+        "text": "Polished spoons to the left, fish knives to the right, and no muddy boots on the scullery runner—even eighty winters after the last guest departed.",
+        "sfx": "chime",
+        "cameraPulse": 0.06
+      },
+      {
+        "id": "BEAT_SQ1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Lady Cynthia Vaelor [Echo]",
+        "text": "Hide beneath the linen baskets, Kaelen! If Mister Sterling catches us stealing honey-cakes, he'll make us recite the silver inventory!",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_SQ1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Mister Bartholomew Sterling",
+        "text": "Good manners are the sole rampart between civilization and the abyss, Master Voss. Even a gentleman thief signs the household register.",
+        "sfx": "pickup",
+        "cameraPulse": 0.12,
+        "convictionAxis": "empathy",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Open Bartholomew's Silver Service Ledger",
+      "title": "The Linen-Basket Promise",
+      "inspectText": "Between meticulous tea inventories lies a pressed lavender sprig and a child's note: 'Kaelen promised to steal me away from Father's clocks.'",
+      "choiceA": {
+        "label": "Leave a polite bow and straighten the tarnished silver spoons",
+        "outcomeText": "Bartholomew's spectral posture softens; dignity preserved is a kind of quiet rebellion against Vaelor's madness.",
+        "conviction": "empathy",
+        "moons": 14
+      },
+      "choiceB": {
+        "label": "Slip the servants' dumbwaiter map out of the ledger binding",
+        "outcomeText": "Every hidden stairwell from the Undercrypt to the Music Salon is now etched in your memory.",
+        "conviction": "rationalism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "HM1",
+    "wing": "Halls of Mirrors",
+    "purpose": "Tests Kaelen's grip on identity against reflections that show the lives he never lived and the crimes he never confessed.",
+    "engagementHook": "Distinguish the one honest pane from silvered lies using the vanity pedestal before unlocking the Banquet of Satiety.",
+    "focalProp": {
+      "id": "STORY_PROP_HM1",
+      "label": "Silvered Vanity Pedestal",
+      "model": "/assets/models/props/jester_plinth.glb",
+      "position": [4.0, 0, -3.4],
+      "scale": 1.05,
+      "animation": "spin",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#1a102e",
+      "fogDensity": 0.025,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_HM1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "A hundred glass Kaelens staring back, and half of them are smiling with Whisper already red. Sable warned me never to trust a mirror I didn't carry.",
+        "sfx": "shatter",
+        "cameraPulse": 0.14
+      },
+      {
+        "id": "BEAT_HM1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Archillusionist Vaelor [Echo]",
+        "text": "Look closer, foster son. Every mirror here holds a kinder truth than the street gutter you crawled back from.",
+        "sfx": "whisper",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_HM1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Only one facet casts a dull, scratched shadow instead of violet sheen. Truth never flatters the face looking into it.",
+        "sfx": "chime",
+        "cameraPulse": 0.16,
+        "convictionAxis": "rationalism",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_HM1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "False panes spiderweb into silver frost, revealing the velvet archway into the Banquet of Satiety.",
+        "sfx": "shatter",
+        "cameraPulse": 0.18
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Confront the Silvered Vanity Pedestal",
+      "title": "The Unflattering Glass",
+      "inspectText": "Three rotating hand-mirrors crown the plinth: one shows Kaelen as a crowned Duke, one as a beggar, and one as a boy holding a broken music box.",
+      "choiceA": {
+        "label": "Tap the boy's reflection and accept the guilt you fled",
+        "outcomeText": "The glamour cracks cleanly; honesty hurts, yet it leaves no illusion for Vaelor to hook into.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Turn the crowned reflection outward to claim its authority",
+        "outcomeText": "For a dizzying instant the gallery bows to your shadow—power is only a mirror held at the sharpest angle.",
+        "conviction": "solipsism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "BQ1",
+    "wing": "Banquet Hall",
+    "purpose": "Exposes the cruelty of comforting lies through Lord Morvath's eternal feast of hollow fireplace ash.",
+    "engagementHook": "Lift the Tantalus cloche to shatter the phantom feast's glamour and awaken the starving nobles.",
+    "focalProp": {
+      "id": "STORY_PROP_BQ1",
+      "label": "Tantalus Cloche Reliquary",
+      "model": "/assets/models/props/crypt_reliquary.glb",
+      "position": [-4.3, 0, -3.1],
+      "scale": 1.05,
+      "animation": "float",
+      "accentColor": "#f59e0b"
+    },
+    "ambientMood": {
+      "fogHex": "#26180f",
+      "fogDensity": 0.023,
+      "accentHex": "#f59e0b"
+    },
+    "beats": [
+      {
+        "id": "BEAT_BQ1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Lord Morvath of the Silver Flagon",
+        "text": "Raise your cup, traveler! Vintage claret and honeyed boar—why chew cold stones outside when heaven is plated in silver?",
+        "sfx": "chime",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_BQ1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Kaelen Voss",
+        "text": "The roasting perfume smells faintly of dry soot. Beneath the candlelight, their fingers are thin as candle-wicks.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_BQ1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Lord Morvath of the Silver Flagon",
+        "text": "No—leave the silver lid down! If that platter holds only cold ash, then my sons died for nothing in the mud!",
+        "sfx": "shatter",
+        "cameraPulse": 0.16,
+        "convictionAxis": "empathy",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_BQ1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Lord Morvath of the Silver Flagon",
+        "text": "God forgive us... we have starved in paradise. Take the goblet, thief, and let the bitter air of reality flood this hall.",
+        "sfx": "bell",
+        "cameraPulse": 0.15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Lift the Tantalus Cloche Reliquary",
+      "title": "Ash Beneath Silver",
+      "inspectText": "Under the gilded dome sits a porcelain plate piled with grey hearth-ash and a single wedding ring worn thin from eighty winters of phantom toasts.",
+      "choiceA": {
+        "label": "Place the ring gently back into Lady Vivienne's hand and break the spell",
+        "outcomeText": "Tears cut through the glamour; grief is heavy, yet at last the banquet lords breathe real air.",
+        "conviction": "empathy",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Expose the ash coldly—comforting delusions deserve no mercy",
+        "outcomeText": "You overturn the silver cloche with a ringing clang; the illusion evaporates like boiled wine.",
+        "conviction": "rationalism",
+        "moons": 17
+      }
+    }
+  },
+  {
+    "sceneId": "AG1",
+    "wing": "Ancient Bough",
+    "purpose": "Reveals that Vaelor is bleeding the mountain's living Heartwood dry to keep his iron boilers running.",
+    "engagementHook": "Attune the weeping Heartwood waystone and solve Yggdra's arboreal weave to uncoil the root archway toward Mother Hazel's Hearth.",
+    "focalProp": {
+      "id": "STORY_PROP_AG1",
+      "label": "Weeping Heartwood Waystone",
+      "model": "/assets/models/props/waystone_runic.glb",
+      "position": [4.2, 0, -3.3],
+      "scale": 1.15,
+      "animation": "pulse",
+      "accentColor": "#10b981"
+    },
+    "ambientMood": {
+      "fogHex": "#0d241c",
+      "fogDensity": 0.024,
+      "accentHex": "#10b981"
+    },
+    "beats": [
+      {
+        "id": "BEAT_AG1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.3,
+        "speaker": "Yggdra the Ancient Bough",
+        "text": "Iron pipes drink my starlight sap to warm a dead man's parlor. Tread lightly, shadow-walker—my thorns remember every ax.",
+        "sfx": "gravity",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_AG1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.5,
+        "speaker": "Kaelen Voss",
+        "text": "Emerald sap pulses beneath brass compression collars. Even the oldest thing on this mountain is shackled to Vaelor's furnace.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_AG1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Yggdra the Ancient Bough",
+        "text": "The waystone hums with the Harmonic Root-Weave—answer true with wood and iron, and the canopy itself will lend you wings.",
+        "sfx": "chime",
+        "cameraPulse": 0.15,
+        "convictionAxis": "empathy",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_AG1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Yggdra the Ancient Bough",
+        "text": "The siphons wither! Go upward, thief—carry the Starlight Dash where roots cannot climb.",
+        "sfx": "chime",
+        "cameraPulse": 0.18
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Touch the Weeping Heartwood Waystone",
+      "title": "Sap and Iron",
+      "inspectText": "Luminous green sap beads along carved runes while a brass siphon-tap bleeds pressure toward the keep's boiler pipes.",
+      "choiceA": {
+        "label": "Unbolt the brass siphon-tap to return the sap to Yggdra's roots",
+        "outcomeText": "Warm emerald light ripples through the flagstones, answering your mercy with a fragrant rush of mountain air.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Decant a phial of starlight sap for your own survival",
+        "outcomeText": "Pure condensed aether glows inside your flask—worth a fortune in Greyport and deadly in a pinch.",
+        "conviction": "solipsism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "MH1",
+    "wing": "Mother Hazel's Hearth",
+    "purpose": "Unmasks Mother Hazel's poisoned domesticity—a twisted mirror of Vaelor's desire to preserve children like porcelain dolls.",
+    "engagementHook": "Outwit Hazel's drugged hospitality at the sugar-glaze brazier to unlock the final approach to Vaelor's Sanctum.",
+    "focalProp": {
+      "id": "STORY_PROP_MH1",
+      "label": "Sugar-Glaze Hearth Brazier",
+      "model": "/assets/models/props/colosseum_brazier.glb",
+      "position": [-3.9, 0, -3.3],
+      "scale": 1.0,
+      "animation": "pulse",
+      "accentColor": "#f97316"
+    },
+    "ambientMood": {
+      "fogHex": "#2b1610",
+      "fogDensity": 0.025,
+      "accentHex": "#f97316"
+    },
+    "beats": [
+      {
+        "id": "BEAT_MH1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Mother Hazel",
+        "text": "Come warm your frostbitten fingers, darling! Fresh hazelnut scones, piping tea, and velvet slippers waiting right beside Auntie's mantel.",
+        "sfx": "chime",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_MH1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Kaelen Voss",
+        "text": "Porcelain dolls in tiny boots lined along the shelf... and every single one of them has a different eye color.",
+        "sfx": "whisper",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_MH1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Mother Hazel",
+        "text": "Hands off my sugar-kettle, gutter-rat! One whiff of sulfur in that glaze and my precious lace will turn to soot!",
+        "sfx": "shatter",
+        "cameraPulse": 0.16,
+        "convictionAxis": "rationalism",
+        "moonsReward": 17
+      },
+      {
+        "id": "BEAT_MH1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Kaelen Voss",
+        "text": "Purple sulfur smoke fills the cupola. The hearth hatch swings clear—the Sanctum of Vaelor waits just beyond.",
+        "sfx": "bell",
+        "cameraPulse": 0.17
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Tamper with the Sugar-Glaze Hearth Brazier",
+      "title": "The Confectioner's Glaze",
+      "inspectText": "Sweet poppy-syrup simmers over glowing coals beside a row of tiny porcelain boots labeled with visitors' names.",
+      "choiceA": {
+        "label": "Dust the coals with volatile sulfur to ruin the sleeping draught",
+        "outcomeText": "A sharp violet puff neutralizes the poppy fumes—no more travelers will wake up glazed on her shelf.",
+        "conviction": "rationalism",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Smash the porcelain mold and free the trapped whispers inside",
+        "outcomeText": "Soft sighs rise up the chimney flue like sparks escaping a long winter cage.",
+        "conviction": "empathy",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "SAN1",
+    "wing": "Sanctum of Vaelor",
+    "purpose": "Hosts the emotional and philosophical climax between Kaelen, Archillusionist Vaelor, and Cynthia's lingering spirit.",
+    "engagementHook": "Attune the shattered glass resonance monolith to confront Vaelor's Heart of Mirrors and decide Veilkeep's fate.",
+    "focalProp": {
+      "id": "STORY_PROP_SAN1",
+      "label": "Shattered Glass Resonance Monolith",
+      "model": "/assets/models/props/void_monolith.glb",
+      "position": [4.3, 0, -3.5],
+      "scale": 1.2,
+      "animation": "float",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#120924",
+      "fogDensity": 0.019,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_SAN1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Archillusionist Vaelor",
+        "text": "Kaelen. My little thief. Eighty winters I watched you in the glass, and you return carrying cold iron and the music box I buried in the dark.",
+        "sfx": "bell",
+        "cameraPulse": 0.18
+      },
+      {
+        "id": "BEAT_SAN1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Lady Cynthia Vaelor [Spirit]",
+        "text": "Seven notes on a broken spring, Father. I am so tired of smiling when the sun never rises. Let Kaelen finish the song.",
+        "sfx": "chime",
+        "cameraPulse": 0.15
+      },
+      {
+        "id": "BEAT_SAN1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Archillusionist Vaelor",
+        "text": "Do not touch that monolith! Inside it beats every sunrise I stole so my daughter would never cough blood into her pillow again!",
+        "sfx": "gravity",
+        "cameraPulse": 0.22,
+        "convictionAxis": "empathy",
+        "moonsReward": 20
+      },
+      {
+        "id": "BEAT_SAN1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Lady Cynthia Vaelor [Spirit]",
+        "text": "The mirrors are quiet now. Look, Father... warm sunlight over the crags—not glass. Thank you for keeping your promise, Kaelen.",
+        "sfx": "chime",
+        "cameraPulse": 0.2
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Touch the Shattered Glass Resonance Monolith",
+      "title": "The Heart of the Keep",
+      "inspectText": "Inside the suspended obsidian prism turns a miniature silver cylinder playing Cynthia's lullaby—one note short of resolution.",
+      "choiceA": {
+        "label": "Complete the final note so Cynthia can rest in true dawn",
+        "outcomeText": "The seventh chime rings clear and unhurried; across the Sanctum, frost melts into honest morning dew.",
+        "conviction": "empathy",
+        "moons": 20
+      },
+      "choiceB": {
+        "label": "Lock the prism's frequency to bend Veilkeep's crown to your own will",
+        "outcomeText": "Every reflection in the Sanctum kneels in unison—if a fortress demands an Archillusionist, let it answer to a thief.",
+        "conviction": "solipsism",
+        "moons": 20
+      }
+    }
+  },
+  {
+    "sceneId": "RC1",
+    "wing": "Relativity Cloister",
+    "purpose": "Introduces gravity-warped architecture where Vaelor folded space to hide Cynthia's nursery from time.",
+    "engagementHook": "Test the cloister counterweight lever to stabilize spatial orientation before entering the Tumbling Chamber.",
+    "focalProp": {
+      "id": "STORY_PROP_RC1",
+      "label": "Cloister Counterweight Lever",
+      "model": "/assets/models/props/gravity_lever.glb",
+      "position": [-3.8, 0, -3.0],
+      "scale": 1.05,
+      "animation": "pendulum",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#0f1e36",
+      "fogDensity": 0.022,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RC1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "Chandeliers hang sideways from the west wall, and my coin pouch feels three ounces lighter. Welcome to Vaelor's argument with gravity.",
+        "sfx": "gravity",
+        "cameraPulse": 0.13
+      },
+      {
+        "id": "BEAT_RC1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Librarian Maren [Echo]",
+        "text": "Do not trust your inner ear in the Cloister, Voss. Follow the plumb-line, not the chandeliers, or you will walk straight onto the ceiling.",
+        "sfx": "whisper",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_RC1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Throwing the counterweight shifts the brass gyroscope beneath the floor. Down is whatever direction the Archillusionist bolted the heaviest lead to.",
+        "sfx": "gravity",
+        "cameraPulse": 0.16,
+        "convictionAxis": "rationalism",
+        "moonsReward": 15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Pull the Cloister Counterweight Lever",
+      "title": "Anchored Plumb-Line",
+      "inspectText": "A brass plumb-bob trembles at a thirty-degree slant above engraved compass arcs pointing into the Tumbling Chamber.",
+      "choiceA": {
+        "label": "Lock the lever to true vertical to map the annex safely",
+        "outcomeText": "Dust drops straight to the flagstones with a crisp click, restoring honest footing across the cloister.",
+        "conviction": "rationalism",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Leave the tilt unlatched to throw pursuing sentries off balance",
+        "outcomeText": "A thief who dances on crooked decks never gives heavy-booted guards level ground.",
+        "conviction": "solipsism",
+        "moons": 16
+      }
+    }
+  },
+  {
+    "sceneId": "BT1",
+    "wing": "Belfry",
+    "purpose": "Houses the great bronze pendulum that beats Veilkeep's artificial 45-minute night cycle into the stone.",
+    "engagementHook": "Study the void-bronze pendulum's swing cadence to synchronize chimes and unlock the passage to the Alchemy Wing.",
+    "focalProp": {
+      "id": "STORY_PROP_BT1",
+      "label": "Void-Bronze Belfry Pendulum",
+      "model": "/assets/models/props/belfry_pendulum.glb",
+      "position": [4.0, 0, -3.1],
+      "scale": 1.15,
+      "animation": "pendulum",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#161129",
+      "fogDensity": 0.024,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_BT1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Veilkeep Architecture",
+        "text": "A bronze heart swings overhead—ticking once for every stolen minute since the keep closed its gates to the sun.",
+        "sfx": "bell",
+        "cameraPulse": 0.15
+      },
+      {
+        "id": "BEAT_BT1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Kaelen Voss",
+        "text": "Every beat shakes lime-dust from the rafters. No wonder the guards forget their names—they're marching to a metronome built for ghosts.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_BT1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Archillusionist Vaelor [Echo]",
+        "text": "Stop the pendulum, thief, and eighty winters rush back in a single breath! Are you sure your flesh can pay that debt?",
+        "sfx": "bell",
+        "cameraPulse": 0.18,
+        "convictionAxis": "rationalism",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_BT1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Kaelen Voss",
+        "text": "The bronze arc slows by half a beat—just enough to unlatch the brass bell-rope leading down to the Alchemy Lab.",
+        "sfx": "chime",
+        "cameraPulse": 0.14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Void-Bronze Belfry Pendulum",
+      "title": "The False-Dawn Escapement",
+      "inspectText": "Etched into the bob are four clock-phases: Dusk, Nightfall, Witching Midnight, and False Dawn—each worn shiny by endless resets.",
+      "choiceA": {
+        "label": "Wedge a sliver of cold iron into the False Dawn tooth",
+        "outcomeText": "The escapement coughs sparks, buying the fortress a sliver of genuine, unscripted time.",
+        "conviction": "rationalism",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Muffle the clapper with your cloak to give the keep a moment of silence",
+        "outcomeText": "For three heartbeats the oppressive tolling stops, and distant voices below sigh in relief.",
+        "conviction": "empathy",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "CO1",
+    "wing": "Colosseum",
+    "purpose": "Serves as Vaelor's theatrical proving ground where trapped duelists replay honor-bound bouts for invisible spectators.",
+    "engagementHook": "Kindle or douse the Champion's Oath Brazier to shift arena cadence before advancing into Duchess Seraphina's Crystal Theater.",
+    "focalProp": {
+      "id": "STORY_PROP_CO1",
+      "label": "Champion's Oath Brazier",
+      "model": "/assets/models/props/colosseum_brazier.glb",
+      "position": [-4.3, 0, -3.4],
+      "scale": 1.15,
+      "animation": "pulse",
+      "accentColor": "#f59e0b"
+    },
+    "ambientMood": {
+      "fogHex": "#241712",
+      "fogDensity": 0.021,
+      "accentHex": "#f59e0b"
+    },
+    "beats": [
+      {
+        "id": "BEAT_CO1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Tiered stone balconies packed with velvet coats—and not a single living chest breathing beneath them. Applause echoes from empty gloves.",
+        "sfx": "bell",
+        "cameraPulse": 0.13
+      },
+      {
+        "id": "BEAT_CO1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Lady Eleanor the Sun-Scarred [Echo]",
+        "text": "My knights fought here until their gauntlets rusted shut, believing Vaelor's trumpet meant rescue. Do not dance for an empty gallery, Voss.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_CO1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Bronze laurels melted into the coal-bed. Every victor was rewarded with another match tomorrow—and tomorrow never arrived.",
+        "sfx": "pickup",
+        "cameraPulse": 0.15,
+        "convictionAxis": "empathy",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_CO1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "The phantom applause snaps silent; the stage gate toward the Crystal Theater parts in gilded dust.",
+        "sfx": "chime",
+        "cameraPulse": 0.14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Stoke the Champion's Oath Brazier",
+      "title": "Applause of Empty Gloves",
+      "inspectText": "A duelist's gauntlet lies beside the coals, its palm etched with the vow: 'First blood earns passage; surrender earns the glass.'",
+      "choiceA": {
+        "label": "Lay the gauntlet to rest in the ashes to end the phantom tournament",
+        "outcomeText": "The spectral cheering softens into a quiet, respectful hush across the empty stone tiers.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Claim the gilded champion's token from the brazier rim",
+        "outcomeText": "If Veilkeep respects only winners, let the Crystal Theater see you arrive bearing its own laurel.",
+        "conviction": "solipsism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "U1",
+    "wing": "Undercrypt",
+    "purpose": "Marks the descent beneath Veilkeep's polished floors into the older monastery stone the Duke built over.",
+    "engagementHook": "Inspect the threshold ossuary reliquary to learn the crypt's silence rules before venturing into the Monk Tombs.",
+    "focalProp": {
+      "id": "STORY_PROP_U1",
+      "label": "Threshold Ossuary Reliquary",
+      "model": "/assets/models/props/crypt_reliquary.glb",
+      "position": [3.9, 0, -3.1],
+      "scale": 1.0,
+      "animation": "float",
+      "accentColor": "#10b981"
+    },
+    "ambientMood": {
+      "fogHex": "#0c1916",
+      "fogDensity": 0.028,
+      "accentHex": "#10b981"
+    },
+    "beats": [
+      {
+        "id": "BEAT_U1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.3,
+        "speaker": "Kaelen Voss",
+        "text": "Damp limestone older than the Vaelor coat of arms. Down here the mirror-glamour thins, and you can finally smell honest earth.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_U1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Eldrin the Star-Carver [Echo]",
+        "text": "Mind the water seepage, shadow-walker. The monks buried their bells down here so Vaelor could never tune them.",
+        "sfx": "bell",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_U1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "A bronze prayer-scroll sealed in tallow: 'Speak softly below the roots, for stone remembers louder than glass.'",
+        "sfx": "pickup",
+        "cameraPulse": 0.13,
+        "convictionAxis": "empathy",
+        "moonsReward": 13
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Threshold Ossuary Reliquary",
+      "title": "The Older Foundation",
+      "inspectText": "Beneath monastic Latin lies a rough chisel-mark showing where Vaelor's surveyors drove brass ley-spikes straight through the crypt ceiling.",
+      "choiceA": {
+        "label": "Right the toppled tallow taper in honor of the buried brothers",
+        "outcomeText": "A pale green flame catches without flint, steadying your steps through the damp air.",
+        "conviction": "empathy",
+        "moons": 13
+      },
+      "choiceB": {
+        "label": "Pry loose one of Vaelor's brass ley-spikes for study",
+        "outcomeText": "The tarnished spike hums at the same frequency as the music box—the whole fortress is wired like an instrument.",
+        "conviction": "rationalism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "U2",
+    "wing": "Undercrypt",
+    "purpose": "Preserves the burial niches of the Order who guarded the crag before Vaelor converted their abbey into a clockwork citadel.",
+    "engagementHook": "Decipher the Silent Abbot's reliquary to uncover the acoustic clue needed in the adjacent Echo Chamber.",
+    "focalProp": {
+      "id": "STORY_PROP_U2",
+      "label": "Silent Abbot's Reliquary",
+      "model": "/assets/models/props/crypt_reliquary.glb",
+      "position": [-4.0, 0, -3.2],
+      "scale": 1.05,
+      "animation": "pulse",
+      "accentColor": "#10b981"
+    },
+    "ambientMood": {
+      "fogHex": "#0a1715",
+      "fogDensity": 0.03,
+      "accentHex": "#10b981"
+    },
+    "beats": [
+      {
+        "id": "BEAT_U2_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Rows of stone biers with bronze tuning forks clasped in skeletal hands. Even in death, these monks tried to out-sing the illusionist.",
+        "sfx": "chime",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_U2_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Clockwork Echo",
+        "text": "Low C, then Fifth, then Silence. Strike the stone out of order and the Echo Chamber will strike back.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_U2_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "The Abbot's crozier is notched with three pitch marks—an acoustic key hidden right beneath the noses of Vaelor's censors.",
+        "sfx": "pickup",
+        "cameraPulse": 0.13,
+        "convictionAxis": "rationalism",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Examine the Silent Abbot's Reliquary",
+      "title": "The Unbroken Vow",
+      "inspectText": "An ivory tuning fork rests on black velvet beside the Abbot's final chronicle condemning Vaelor's purchase of the crag.",
+      "choiceA": {
+        "label": "Hum the Abbot's low chord to test the crypt's resonance",
+        "outcomeText": "Every sarcophagus lid answers in a warm, vibrating baritone—the path to the Echo Chamber's secret is clear.",
+        "conviction": "rationalism",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Fold the tattered funeral shroud back over the exposed bones",
+        "outcomeText": "The chill in the vault recedes slightly, as if grateful for one courteous visitor in a century.",
+        "conviction": "empathy",
+        "moons": 13
+      }
+    }
+  },
+  {
+    "sceneId": "U3",
+    "wing": "Undercrypt",
+    "purpose": "Forms an acoustic crucible where unspoken truths rebound off vaulted limestone until the Secret Vault unseals.",
+    "engagementHook": "Match the harmonic cadence of the Resonance Choir Reliquary to open the stone door to the Secret Vault.",
+    "focalProp": {
+      "id": "STORY_PROP_U3",
+      "label": "Resonance Choir Reliquary",
+      "model": "/assets/models/props/crypt_reliquary.glb",
+      "position": [4.1, 0, -2.9],
+      "scale": 1.1,
+      "animation": "float",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#0d1b2a",
+      "fogDensity": 0.026,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_U3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "My own bootsteps come back three seconds late—and in a different voice. This dome doesn't just bounce sound; it keeps it.",
+        "sfx": "chime",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_U3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Lady Cynthia Vaelor [Echo]",
+        "text": "I whispered my secret to the stones down here, Kaelen, because Father couldn't hear past the limestone.",
+        "sfx": "whisper",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_U3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Veilkeep Architecture",
+        "text": "Three crystal bells inside the reliquary tremble in sympathetic harmony, waiting for a steady hand to complete the triad.",
+        "sfx": "chime",
+        "cameraPulse": 0.15,
+        "convictionAxis": "rationalism",
+        "moonsReward": 15
+      },
+      {
+        "id": "BEAT_U3_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Kaelen Voss",
+        "text": "The chord holds cleanly and the northern slab grinds aside. Whatever the monks hid in the Secret Vault is ours to see.",
+        "sfx": "bell",
+        "cameraPulse": 0.16
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Strike the Resonance Choir Reliquary",
+      "title": "Three Notes in Limestone",
+      "inspectText": "Suspended copper reeds vibrate whenever anyone speaks an honest sentence within the Echo Chamber.",
+      "choiceA": {
+        "label": "Whisper Cynthia's name into the resonant dome",
+        "outcomeText": "The vault repeats her name like a gentle lullaby, loosening the ancient stone tumblers.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Tap the exact mathematical fifth with Whisper's pommel",
+        "outcomeText": "Pure acoustics defeat superstition—the harmonic wave snaps the vault bolt cleanly open.",
+        "conviction": "rationalism",
+        "moons": 16
+      }
+    }
+  },
+  {
+    "sceneId": "U4",
+    "wing": "Undercrypt",
+    "purpose": "Reveals Eldrin the Star-Carver's hidden cache and the sacrificial origin of Veilkeep's artificial starlight.",
+    "engagementHook": "Unseal the Star-Carver's Reliquary to recover forgotten moons and open the one-way escape chute back to S00.",
+    "focalProp": {
+      "id": "STORY_PROP_U4",
+      "label": "Star-Carver's Sealed Reliquary",
+      "model": "/assets/models/props/crypt_reliquary.glb",
+      "position": [-4.2, 0, -3.3],
+      "scale": 1.15,
+      "animation": "pulse",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#1c1912",
+      "fogDensity": 0.022,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_U4_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Eldrin the Star-Carver [Echo]",
+        "text": "If you reached this vault, shadow-walker, then the Echo Chamber judged your step true. Look upon the ember Vaelor stole from my chest.",
+        "sfx": "chime",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_U4_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Kaelen Voss",
+        "text": "Chisels, star-iron filings, and blueprints for a fortress meant to heal—not imprison. Vaelor twisted his friend's life's work into a cage.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_U4_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Eldrin the Star-Carver [Echo]",
+        "text": "Take the Star-Carver's ember and carry it upward. When the Master raises his false dawn, burn his mirrors to honest ash!",
+        "sfx": "pickup",
+        "cameraPulse": 0.18,
+        "convictionAxis": "empathy",
+        "moonsReward": 18
+      },
+      {
+        "id": "BEAT_U4_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Kaelen Voss",
+        "text": "A counterweight shaft drops open toward the Sunken Courtyard. Another shortcut carved into Veilkeep's bones.",
+        "sfx": "bell",
+        "cameraPulse": 0.14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Unseal the Star-Carver's Sealed Reliquary",
+      "title": "Eldrin's Last Ember",
+      "inspectText": "Inside a lead-lined casket glows a shard of un-fading star-iron beside Eldrin's final apology to Lady Cynthia.",
+      "choiceA": {
+        "label": "Vow to free Eldrin's spirit before facing Vaelor",
+        "outcomeText": "The ember warms your palm without scorching—a quiet oath forged beneath a hundred feet of stone.",
+        "conviction": "empathy",
+        "moons": 17
+      },
+      "choiceB": {
+        "label": "Harvest the star-iron dust to sharpen Whisper's edge",
+        "outcomeText": "Star-iron bites through mirror-wards like silk; sentiment won't save you in the Sanctum, steel will.",
+        "conviction": "solipsism",
+        "moons": 19
+      }
+    }
+  },
+  {
+    "sceneId": "TR1",
+    "wing": "Trophy Hall",
+    "purpose": "Showcases Vaelor's imperial vanity—every conquered marvel of the mountain mounted under gilded glass.",
+    "engagementHook": "Read the gilded entry pedestal's catalog plaques to trace which trophies are real beasts and which are clockwork fakes.",
+    "focalProp": {
+      "id": "STORY_PROP_TR1",
+      "label": "Gilded Entry Pedestal",
+      "model": "/assets/models/props/trophy_pedestal.glb",
+      "position": [3.9, 0, -3.0],
+      "scale": 1.05,
+      "animation": "spin",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#211a10",
+      "fogDensity": 0.02,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_TR1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Velvet ropes, brass plaques, and glass eyes watching from oak shields. Vaelor collected wonders the way other dukes collect tax deeds.",
+        "sfx": "chime",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_TR1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Guildmaster Sable [via Starlight Raven]",
+        "text": "Eyes open in the Trophy Hall, Voss. Half of those taxidermy beasts have wound mainsprings behind their ribs.",
+        "sfx": "whisper",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_TR1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Acquisition dates stop abruptly fourteen mortal years ago—the exact week Cynthia fell ill. After that, the Duke stopped hunting beasts and started hunting time.",
+        "sfx": "pickup",
+        "cameraPulse": 0.13,
+        "convictionAxis": "rationalism",
+        "moonsReward": 13
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Read the Gilded Entry Pedestal",
+      "title": "Catalog of Conquests",
+      "inspectText": "A brass visitor's ledger boasts of 'Seven Impossible Creatures Subdued'—with the eighth plinth left ominously blank.",
+      "choiceA": {
+        "label": "Inspect the blank eighth plaque for Vaelor's intended prize",
+        "outcomeText": "Faint pencil marks spell 'THE SHADOWHAND OF GREYPORT'—Vaelor expected you to walk straight into a display case.",
+        "conviction": "rationalism",
+        "moons": 14
+      },
+      "choiceB": {
+        "label": "Carve your own thief's sigil across the gilded brass",
+        "outcomeText": "Let the house know the prize brought a knife—and doesn't intend to stand behind velvet rope.",
+        "conviction": "solipsism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "TR2",
+    "wing": "Trophy Hall",
+    "purpose": "Documents the capture of mythical guardians like Asterion and Lord Aurelius through brass specimen mounts.",
+    "engagementHook": "Compare specimen collars along Beast Row to discover the weak seam in Vaelor's control harnesses.",
+    "focalProp": {
+      "id": "STORY_PROP_TR2",
+      "label": "Brass-Horned Specimen Pedestal",
+      "model": "/assets/models/props/trophy_pedestal.glb",
+      "position": [-4.1, 0, -3.1],
+      "scale": 1.1,
+      "animation": "pulse",
+      "accentColor": "#f59e0b"
+    },
+    "ambientMood": {
+      "fogHex": "#241914",
+      "fogDensity": 0.022,
+      "accentHex": "#f59e0b"
+    },
+    "beats": [
+      {
+        "id": "BEAT_TR2_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Asterion the Brass-Horned [Echo]",
+        "text": "The collar... too tight around the nape! Tell me where the sky went, little thief!",
+        "sfx": "gravity",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_TR2_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Kaelen Voss",
+        "text": "Broken chain links bolted to marble plinths. These aren't hunting trophies—they're collar prototypes tested on living legends.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_TR2_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "A quick-release cotter pin sits right behind the left brass horn-clamp. Remember that if you ever stand face-to-face with the Minotaur.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "empathy",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Examine the Brass-Horned Specimen Pedestal",
+      "title": "The Collar Blueprint",
+      "inspectText": "A sectioned bronze steam-collar displays the delicate copper pin that binds a guardian's will to Vaelor's whistle.",
+      "choiceA": {
+        "label": "Study the release latch so you can free bound beasts instead of slaying them",
+        "outcomeText": "One clean flick of Whisper at the nape will sever a seventy-year leash without spilling blood.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Note the pressure-vent weakness for a lethal strike",
+        "outcomeText": "Mercy is expensive when nine feet of brass-horned rage charges down a narrow hall.",
+        "conviction": "rationalism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "TR3",
+    "wing": "Trophy Hall",
+    "purpose": "Memorializes the Chimera that refused to stay dead—showing how Vaelor's stasis fails against primal fury.",
+    "engagementHook": "Search the Slain Chimera plinth for shattered glass fangs and uncover the hidden vault passage to the Curator's Alcove.",
+    "focalProp": {
+      "id": "STORY_PROP_TR3",
+      "label": "Slain Chimera Memorial Plinth",
+      "model": "/assets/models/props/trophy_pedestal.glb",
+      "position": [4.0, 0, -3.3],
+      "scale": 1.15,
+      "animation": "float",
+      "accentColor": "#ef4444"
+    },
+    "ambientMood": {
+      "fogHex": "#261214",
+      "fogDensity": 0.024,
+      "accentHex": "#ef4444"
+    },
+    "beats": [
+      {
+        "id": "BEAT_TR3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "Claw gouges two inches deep in solid granite—and the pedestal itself is cracked down the spine. Whatever was mounted here didn't go quietly.",
+        "sfx": "shatter",
+        "cameraPulse": 0.13
+      },
+      {
+        "id": "BEAT_TR3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Veilkeep Architecture",
+        "text": "A low metallic growl vibrates up through the floorboards as phantom amber sparks swirl around the broken plinth.",
+        "sfx": "gravity",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_TR3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Not even Vaelor's stasis could freeze a heart that stubborn. Beneath the fractured marble glints a cache of trophy-guard silver.",
+        "sfx": "pickup",
+        "cameraPulse": 0.16,
+        "convictionAxis": "solipsism",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_TR3_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Kaelen Voss",
+        "text": "The plinth's iron tether snaps loose, leaving the gallery clear all the way to the Curator's Alcove.",
+        "sfx": "chime",
+        "cameraPulse": 0.12
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Slain Chimera Memorial Plinth",
+      "title": "Refusal to Freeze",
+      "inspectText": "A scorched bronze plaque reads 'SUBDUED', yet someone pried the iron shackles apart from the inside.",
+      "choiceA": {
+        "label": "Pocket a sliver of scorched lion-amber as a charm against stasis",
+        "outcomeText": "Wild fire defies clockwork; the warm resin beats steadily against your ribs.",
+        "conviction": "solipsism",
+        "moons": 17
+      },
+      "choiceB": {
+        "label": "Touch the broken shackle in quiet respect for the beast that fought free",
+        "outcomeText": "Even in a house of glass lies, something fierce once broke its display case and ran.",
+        "conviction": "empathy",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "TR4",
+    "wing": "Trophy Hall",
+    "purpose": "Hides the Curator's redacted inventory of items Vaelor ordered erased—including Cynthia's childhood keepsakes.",
+    "engagementHook": "Search the redacted pedestal to uncover the secret trapdoor chute dropping directly down into the Monk Tombs.",
+    "focalProp": {
+      "id": "STORY_PROP_TR4",
+      "label": "Curator's Redacted Pedestal",
+      "model": "/assets/models/props/trophy_pedestal.glb",
+      "position": [-3.9, 0, -2.8],
+      "scale": 1.0,
+      "animation": "spin",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#1c1814",
+      "fogDensity": 0.022,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_TR4_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Librarian Maren [Echo]",
+        "text": "When the Duke forbade mourning, the Curator hid everything he could not bear to burn inside this alcove.",
+        "sfx": "whisper",
+        "cameraPulse": 0.07
+      },
+      {
+        "id": "BEAT_TR4_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Kaelen Voss",
+        "text": "Blank velvet cushions with outlines of small toys and brass music-box pins. Someone swept a whole childhood into a back closet.",
+        "sfx": "chime",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_TR4_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Twisting the brass base-ring clicks open a hidden crypt chute below the floorboards—straight into the Monk Tombs.",
+        "sfx": "pickup",
+        "cameraPulse": 0.15,
+        "convictionAxis": "rationalism",
+        "moonsReward": 15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Search the Curator's Redacted Pedestal",
+      "title": "The Erased Shelf",
+      "inspectText": "Tucked inside the hollow marble column is a charred music-box schematic and a receipt for 'one copper-lined coffin, quietly delivered.'",
+      "choiceA": {
+        "label": "Preserve the receipt as undeniable proof for Vaelor's reckoning",
+        "outcomeText": "No illusion survives a clerk's ink and a coffin-maker's wax seal.",
+        "conviction": "rationalism",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Keep the tiny tin soldier Cynthia left hidden in the velvet lining",
+        "outcomeText": "Its painted coat is chipped from a hundred bedtime battles; you tuck it safely beside Whisper.",
+        "conviction": "empathy",
+        "moons": 14
+      }
+    }
+  },
+  {
+    "sceneId": "AT1",
+    "wing": "Astronomy Tower",
+    "purpose": "Reveals that the stars above Veilkeep no longer match the real sky—exposing the fortress's temporal drift.",
+    "engagementHook": "Compare the Equinox Star-Chart Table against the shifting ceiling dome before stepping onto the Constellation Floor.",
+    "focalProp": {
+      "id": "STORY_PROP_AT1",
+      "label": "Equinox Star-Chart Table",
+      "model": "/assets/models/props/constellation_table.glb",
+      "position": [4.0, 0, -3.2],
+      "scale": 1.05,
+      "animation": "spin",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#0a162b",
+      "fogDensity": 0.019,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_AT1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Astronomer-Captain Oryn [Echo]",
+        "text": "Look up, thief—not at the glass, at the gaps between the stars. Eighty winters of drift, and the North Star is four degrees off true.",
+        "sfx": "chime",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_AT1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Kaelen Voss",
+        "text": "Silver dust orbits the bronze chart like frost in a lantern beam. Even the heavens have been forged to fit Vaelor's calendar.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_AT1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Astronomer-Captain Oryn [Echo]",
+        "text": "When the sky lies, everything beneath it learns to lie too. Remember the three true plates: the Thief, the Keeper, and the Fallen Star.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "rationalism",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Equinox Star-Chart Table",
+      "title": "Four Degrees Off True",
+      "inspectText": "Two brass star-maps overlap on the table: the lower engraved in 1886, the upper crudely re-etched to repeat the same October midnight forever.",
+      "choiceA": {
+        "label": "Align the brass pointers back to the true 1900 sky",
+        "outcomeText": "A resonant chime climbs the dome as one false star flickers out overhead.",
+        "conviction": "rationalism",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Pocket the sapphire zenith-jewel from the false sky plate",
+        "outcomeText": "If Vaelor hung counterfeit stars in his ceiling, a thief is entitled to pry one loose.",
+        "conviction": "solipsism",
+        "moons": 17
+      }
+    }
+  },
+  {
+    "sceneId": "AT2",
+    "wing": "Astronomy Tower",
+    "purpose": "Challenges the player to prove which constellations are authentic and open the sealed observatory vault.",
+    "engagementHook": "Align the False-Zenith Astrolabe Table with the floor mosaics to unlock the Astronomy Tower's Hidden Room.",
+    "focalProp": {
+      "id": "STORY_PROP_AT2",
+      "label": "False-Zenith Astrolabe Table",
+      "model": "/assets/models/props/constellation_table.glb",
+      "position": [-4.1, 0, -3.0],
+      "scale": 1.1,
+      "animation": "spin",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#13112b",
+      "fogDensity": 0.021,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_AT2_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "Inlaid brass lines glow beneath my boots like spider-silk. Step on the wrong star and the floor hums like a drawn bowstring.",
+        "sfx": "chime",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_AT2_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Astronomer-Captain Oryn [Echo]",
+        "text": "The Thief steals the light, the Keeper hoards it, and the Fallen Star remembers the ground. Trace them in order!",
+        "sfx": "whisper",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_AT2_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "The astrolabe rings click into parallax—revealing a seam of starlight along the far bookcase where no door stood a moment ago.",
+        "sfx": "pickup",
+        "cameraPulse": 0.16,
+        "convictionAxis": "rationalism",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_AT2_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "Three constellations flare silver across the tiles; the hidden observatory bulkhead pivots silently open.",
+        "sfx": "chime",
+        "cameraPulse": 0.17
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Rotate the False-Zenith Astrolabe Table",
+      "title": "The Edited Sky",
+      "inspectText": "Marginalia in Oryn's hand accuse Vaelor of erasing the autumn comet that passed on the night of Cynthia's fever.",
+      "choiceA": {
+        "label": "Restore the erased comet's brass peg to the constellation ring",
+        "outcomeText": "A pale silver tail sweeps across the dome—truth hurts, yet the lock recognizes it instantly.",
+        "conviction": "rationalism",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Trace the Thief's constellation first to claim the sky as your own",
+        "outcomeText": "The brass rings spin briskly under your palm, honoring audacity where patience faltered.",
+        "conviction": "solipsism",
+        "moons": 17
+      }
+    }
+  },
+  {
+    "sceneId": "AT3",
+    "wing": "Astronomy Tower",
+    "purpose": "Safeguards Oryn's suppressed ephemeris proving Veilkeep's time-dilation ratio and offering a swift drop back to S00.",
+    "engagementHook": "Decode the Suppressed Ephemeris Table to harvest astronomical lore and unlock the tower's return shortcut.",
+    "focalProp": {
+      "id": "STORY_PROP_AT3",
+      "label": "Suppressed Ephemeris Table",
+      "model": "/assets/models/props/constellation_table.glb",
+      "position": [3.8, 0, -2.9],
+      "scale": 1.0,
+      "animation": "float",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#121726",
+      "fogDensity": 0.02,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_AT3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "A bricked-up study behind the constellations—ink still wet in the well, and eighty years of moon-phases stacked from floor to beam.",
+        "sfx": "chime",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_AT3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Astronomer-Captain Oryn [Echo]",
+        "text": "Five point seven winters inside for every single mortal year beyond the reef. When the glass breaks, Kaelen, all of it catches up.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_AT3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Oryn drew a private escape slide straight down the cliffside masonry to the Sunken Courtyard—and left a chair marked for whoever finally listened.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "empathy",
+        "moonsReward": 16
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Read the Suppressed Ephemeris Table",
+      "title": "The 5.714 Ratio",
+      "inspectText": "Hand-inked tables compute the exact date the world outside entered the year 1900, alongside Steward Sterling's folded tavern invitation.",
+      "choiceA": {
+        "label": "Carry Oryn's invitation back toward Wayfarer's Rest in memory of friendship",
+        "outcomeText": "Even eighty winters of exile could not erase a warm chair waiting by a tavern fire.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Record the exact dilation constant to exploit the Witching Midnight window",
+        "outcomeText": "Knowledge is sharper than any stiletto; you now know to the second when the Void Realm thins.",
+        "conviction": "rationalism",
+        "moons": 17
+      }
+    }
+  },
+  {
+    "sceneId": "AL1",
+    "wing": "Alchemy Wing",
+    "purpose": "Exposes the alchemical machinery used to refine starlight-silver into Vaelor's mirror amalgam.",
+    "engagementHook": "Inspect the bubbling quicksilver alembic to identify volatile compounds before entering the reagent vault.",
+    "focalProp": {
+      "id": "STORY_PROP_AL1",
+      "label": "Quicksilver Distillation Alembic",
+      "model": "/assets/models/props/alchemy_alembic.glb",
+      "position": [-4.0, 0, -3.2],
+      "scale": 1.05,
+      "animation": "pulse",
+      "accentColor": "#10b981"
+    },
+    "ambientMood": {
+      "fogHex": "#0d211b",
+      "fogDensity": 0.025,
+      "accentHex": "#10b981"
+    },
+    "beats": [
+      {
+        "id": "BEAT_AL1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "Copper coils weeping luminous mercury into blown-glass flasks. Every mirror in Veilkeep starts its life boiling in this room.",
+        "sfx": "chime",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_AL1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Alembic Resonance",
+        "text": "Three parts quicksilver, two parts crushed night-bloom, one teardrop of memory—boil until reflection forgets the original.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_AL1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "The distillate turns violet the second it touches cold iron. That's why Orin woke up when iron struck oak—iron poisons the amalgam.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "rationalism",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Quicksilver Distillation Alembic",
+      "title": "The Silvering Formula",
+      "inspectText": "Emerald vapor curls through glass spirals while an etched brass plate warns: 'Do NOT introduce ferric salt during condensation.'",
+      "choiceA": {
+        "label": "Drop a pinch of iron filings into the coil to spoil the mirror-amalgam",
+        "outcomeText": "The glowing fluid clouds into harmless grey silt—one less batch of glamour feeding the keep.",
+        "conviction": "rationalism",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Siphon a refined vial of mercury-aether to coat your throwing knives",
+        "outcomeText": "The gleaming draught clings to steel like liquid moonlight, eager for the next ambush.",
+        "conviction": "solipsism",
+        "moons": 16
+      }
+    }
+  },
+  {
+    "sceneId": "AL2",
+    "wing": "Alchemy Wing",
+    "purpose": "Stores decades of crystallized potions and failed attempts to cure Cynthia's mortal illness before Vaelor turned to illusion.",
+    "engagementHook": "Sort through the crystallized condenser's shelf records to piece together the true medical tragedy behind Veilkeep.",
+    "focalProp": {
+      "id": "STORY_PROP_AL2",
+      "label": "Crystallized Aether Condenser",
+      "model": "/assets/models/props/alchemy_alembic.glb",
+      "position": [4.1, 0, -3.0],
+      "scale": 1.0,
+      "animation": "float",
+      "accentColor": "#10b981"
+    },
+    "ambientMood": {
+      "fogHex": "#102420",
+      "fogDensity": 0.026,
+      "accentHex": "#10b981"
+    },
+    "beats": [
+      {
+        "id": "BEAT_AL2_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Hundreds of labeled apothecary jars—'Fever Draught No. 14,' 'Lung-Balm No. 41,' 'Reverse-Entropy No. 1.' You can read a father's panic right down the shelf.",
+        "sfx": "chime",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_AL2_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Archillusionist Vaelor [Echo]",
+        "text": "Every physician in Greyport bowed and spoke of God's will! If medicine fails a child, then let alchemy rewrite the law!",
+        "sfx": "whisper",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_AL2_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "The last cure crystallized into jagged violet salt before it ever cooled. He tried to heal her first—before he tried to freeze her.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "empathy",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Examine the Crystallized Aether Condenser",
+      "title": "Forty-One Failed Cures",
+      "inspectText": "Beside the glowing condenser rests a tiny silver medicine spoon stained with honey and bitter willow-bark.",
+      "choiceA": {
+        "label": "Set the little silver spoon gently upright beside the apothecary log",
+        "outcomeText": "Even a monster begins as a terrified man counting breaths in the dark—yet grief never excuses a cage.",
+        "conviction": "empathy",
+        "moons": 14
+      },
+      "choiceB": {
+        "label": "Crack open the crystallized aether salt for high-grade tonic reagent",
+        "outcomeText": "The glittering shards dissolve cleanly into your travel flask, restoring vigor for the climb ahead.",
+        "conviction": "rationalism",
+        "moons": 16
+      }
+    }
+  },
+  {
+    "sceneId": "AL3",
+    "wing": "Alchemy Wing",
+    "purpose": "Unveils Magister Vex's final indictment of reverse-entropy mirror magic and provides a swift drop back to the courtyard.",
+    "engagementHook": "Inspect Magister Vex's reverse-entropy still to claim his suppressed manifesto and open the laboratory's exit shaft.",
+    "focalProp": {
+      "id": "STORY_PROP_AL3",
+      "label": "Magister Vex's Reverse-Entropy Still",
+      "model": "/assets/models/props/alchemy_alembic.glb",
+      "position": [-4.2, 0, -3.1],
+      "scale": 1.15,
+      "animation": "pulse",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#1a1229",
+      "fogDensity": 0.023,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_AL3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "Glass drops fall upward inside the central still, re-forming into an unbroken rosebud only to wither and climb again.",
+        "sfx": "gravity",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_AL3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Librarian Maren [Echo]",
+        "text": "Magister Vex warned the Duke that reverse-entropy does not preserve a soul—it merely replays the moment it broke.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_AL3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Vex signed his resignation in scorched ink and vanished through the cliffside chute. The smart ones always knew when to fold.",
+        "sfx": "pickup",
+        "cameraPulse": 0.15,
+        "convictionAxis": "rationalism",
+        "moonsReward": 17
+      },
+      {
+        "id": "BEAT_AL3_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "The backward condensation halts; a single dried rose petal lands softly on the oak floor.",
+        "sfx": "chime",
+        "cameraPulse": 0.12
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Shut Down Magister Vex's Reverse-Entropy Still",
+      "title": "The Repeating Rose",
+      "inspectText": "A single crimson rose is trapped in a three-second loop of blooming and crumbling inside Vex's glass bell.",
+      "choiceA": {
+        "label": "Open the bleed-cock so the rose can finally finish withering",
+        "outcomeText": "Petals settle softly onto brass—ending a loop is not cruelty when the loop itself is a prison.",
+        "conviction": "empathy",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Extract the entropy-coil for Sable's Syndicate artificers",
+        "outcomeText": "Greyport's alchemists would pay a king's ransom for a working piece of time-bending glassware.",
+        "conviction": "solipsism",
+        "moons": 19
+      }
+    }
+  },
+  {
+    "sceneId": "PB1",
+    "wing": "Prison Block",
+    "purpose": "Reveals where Vaelor confined servants and skeptics who refused to pretend the Duchess and Cynthia still lived.",
+    "engagementHook": "Check the cell-row intake desk to read the 'crimes of realism' and locate keys toward the Guard Post.",
+    "focalProp": {
+      "id": "STORY_PROP_PB1",
+      "label": "Cell-Row Intake Desk",
+      "model": "/assets/models/props/warden_ledger_desk.glb",
+      "position": [3.9, 0, -3.0],
+      "scale": 1.0,
+      "animation": "pulse",
+      "accentColor": "#f59e0b"
+    },
+    "ambientMood": {
+      "fogHex": "#1c1614",
+      "fogDensity": 0.027,
+      "accentHex": "#f59e0b"
+    },
+    "beats": [
+      {
+        "id": "BEAT_PB1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Iron bars slick with condensation, and tally marks scratched into every lintel—not by common cutthroats, by kitchen maids and glasswrights.",
+        "sfx": "bell",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_PB1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Warden's Ledger [Echo]",
+        "text": "Prisoner Twelve: spoke the mortal year aloud in the Grand Parlor. Sentence: indefinite reflection until harmony is restored.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_PB1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Every charge on this blotter is the same offense: refusing to smile at an empty chair. Vaelor's paradise runs on iron hinges.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "empathy",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Cell-Row Intake Desk",
+      "title": "Crimes of Honesty",
+      "inspectText": "Confiscated keepsakes sit in numbered pigeonholes—spectacles, pocket-watches stopped at 1886, and chalk stubs.",
+      "choiceA": {
+        "label": "Slide the cell-block latch lever open so no lingering shade stays caged",
+        "outcomeText": "Iron bolts retract in a rolling chorus down the corridor; the cold draft carries a breath of gratitude.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Cross-reference prisoner cell numbers against the fortress vent schematics",
+        "outcomeText": "Cell Four's drainage grate leads straight toward an unmapped tunnel behind the Warden's office.",
+        "conviction": "rationalism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "PB2",
+    "wing": "Prison Block",
+    "purpose": "Illustrates how the prison turnkeys themselves became trapped by their own shift-rotations.",
+    "engagementHook": "Study the turnkey's watch-log desk to outmaneuver patrols and breach the Warden's Office.",
+    "focalProp": {
+      "id": "STORY_PROP_PB2",
+      "label": "Turnkey's Watch-Log Desk",
+      "model": "/assets/models/props/warden_ledger_desk.glb",
+      "position": [-4.0, 0, -3.2],
+      "scale": 1.0,
+      "animation": "sway",
+      "accentColor": "#ef4444"
+    },
+    "ambientMood": {
+      "fogHex": "#211414",
+      "fogDensity": 0.026,
+      "accentHex": "#ef4444"
+    },
+    "beats": [
+      {
+        "id": "BEAT_PB2_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "A ring of rusted cell keys swings gently on its hook, though no breeze blows down here. The jailers locked themselves in with the inmates.",
+        "sfx": "bell",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_PB2_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Clockwork Echo",
+        "text": "All cells accounted for! Wait—where is the relief turnkey? I have rung the brass bell seven hundred times!",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_PB2_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "A spare master shim taped under the inkwell—left by a turnkey who finally stopped believing the Duke's promises.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "rationalism",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Search the Turnkey's Watch-Log Desk",
+      "title": "Jailers in the Same Cage",
+      "inspectText": "The watch-log repeats the exact same hour for forty pages before ending in a single furious blot: 'NO RELIEF IS COMING.'",
+      "choiceA": {
+        "label": "Claim the hidden lock-shim and Warden pass-codes",
+        "outcomeText": "Every tumbler in the lower block yields to a turnkey's own brass shim.",
+        "conviction": "rationalism",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Pocket the confiscated silver rings from the guard lockbox",
+        "outcomeText": "Better in a living thief's pocket than gathering damp rust beneath the crag.",
+        "conviction": "solipsism",
+        "moons": 17
+      }
+    }
+  },
+  {
+    "sceneId": "PB3",
+    "wing": "Prison Block",
+    "purpose": "Unmasks the Warden's role as siphon-keeper powering Veilkeep's mirror stars off imprisoned souls like Eldrin.",
+    "engagementHook": "Audit the Warden's red-ink sentence desk to expose the dynamo link and pry open the hidden Escape Tunnel.",
+    "focalProp": {
+      "id": "STORY_PROP_PB3",
+      "label": "Warden's Red-Ink Sentence Desk",
+      "model": "/assets/models/props/warden_ledger_desk.glb",
+      "position": [4.1, 0, -2.9],
+      "scale": 1.1,
+      "animation": "pulse",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#1c1026",
+      "fogDensity": 0.025,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_PB3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "Red-ink warrants stacked beside a copper dynamo gauge. The Warden didn't merely lock skeptics away—he wired their despair into the lights.",
+        "sfx": "gravity",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_PB3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Eldrin the Star-Carver [Echo]",
+        "text": "Every warrant signed on that desk fed another coil into my cage. Shatter the seal, Voss!",
+        "sfx": "whisper",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_PB3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "One warrant bears my own name—dated the night Vaelor banished me from the cliff road. The Warden kept a cell warmed for eighty winters.",
+        "sfx": "shatter",
+        "cameraPulse": 0.16,
+        "convictionAxis": "solipsism",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_PB3_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "The desk's concealed foot-pedal clicks; stone paneling parts toward the prisoners' Escape Tunnel.",
+        "sfx": "bell",
+        "cameraPulse": 0.14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Audit the Warden's Red-Ink Sentence Desk",
+      "title": "Warrant for Kaelen Voss",
+      "inspectText": "Beneath the red wax seal lies an arrest order for 'Foster-ward Kaelen Voss, guilty of reminding Lady Cynthia of the outside world.'",
+      "choiceA": {
+        "label": "Burn the entire stack of warrants in the brass ink-burner",
+        "outcomeText": "Red wax melts into black smoke—nobody in Veilkeep answers to this desk again.",
+        "conviction": "empathy",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Tear out your own warrant and wear the Warden's brass signet",
+        "outcomeText": "You survived banishment and came back through the front gate; let the keep choke on that.",
+        "conviction": "solipsism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "PB4",
+    "wing": "Prison Block",
+    "purpose": "Celebrates human defiance through the secret escape tunnel dug with tin spoons and smuggled iron nails.",
+    "engagementHook": "Read the smuggler's manifesto desk to honor the escapees and take the fast return tunnel to S00.",
+    "focalProp": {
+      "id": "STORY_PROP_PB4",
+      "label": "Smuggler's Hidden Manifesto Desk",
+      "model": "/assets/models/props/warden_ledger_desk.glb",
+      "position": [-3.8, 0, -3.1],
+      "scale": 0.95,
+      "animation": "float",
+      "accentColor": "#10b981"
+    },
+    "ambientMood": {
+      "fogHex": "#10211c",
+      "fogDensity": 0.026,
+      "accentHex": "#10b981"
+    },
+    "beats": [
+      {
+        "id": "BEAT_PB4_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Pick-marks in wet shale and sea-salt blowing through a crack in the mortar. Somebody dug sixty yards on sheer stubbornness.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_PB4_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Guildmaster Sable [via Starlight Raven]",
+        "text": "Ah—the Old Greyport Smugglers' bolt-hole. Two kitchen boys made it to the reef through here ten mortal years ago. That's how the Syndicate learned Veilkeep still stood.",
+        "sfx": "chime",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_PB4_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "A chalk arrow and a pouch of emergency moons tucked beneath the crate: 'For the next fool who refuses to stay dead.'",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "empathy",
+        "moonsReward": 16
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Smuggler's Hidden Manifesto Desk",
+      "title": "Salt Air Through Stone",
+      "inspectText": "Wrapped in waxed canvas are two bent tin spoons, a rough reef chart, and a list of names that escaped the keep.",
+      "choiceA": {
+        "label": "Leave an extra iron nail beside the spoons for anyone who follows",
+        "outcomeText": "Every escape begins with a small tool left in the dark by someone who cared.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Chart the tunnel's drainage exits for your own rapid extraction",
+        "outcomeText": "A master thief never enters a fortress without knowing three dry ways back to the coast.",
+        "conviction": "rationalism",
+        "moons": 17
+      }
+    }
+  },
+  {
+    "sceneId": "RG1",
+    "wing": "Rooftop Gardens",
+    "purpose": "Opens Veilkeep's high parapets where artificial storms swirl around Lord Aurelius's clockwork wind-baffles.",
+    "engagementHook": "Read the Boreas brass windvane to time high-altitude gusts and cross toward the Wind Maze.",
+    "focalProp": {
+      "id": "STORY_PROP_RG1",
+      "label": "Boreas Brass Windvane",
+      "model": "/assets/models/props/rooftop_windvane.glb",
+      "position": [4.0, 0, -3.2],
+      "scale": 1.05,
+      "animation": "spin",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#0f2136",
+      "fogDensity": 0.018,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RG1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "High above the clouds, yet the clouds don't drift—they circle the spire like moths nailed to a wheel.",
+        "sfx": "gravity",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_RG1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Lord Aurelius the Sky-Sovereign [Echo]",
+        "text": "Two hundred years Vaelor has penned my wings behind humming brass baffles! Listen to the wind, mortal—it begs for an octave!",
+        "sfx": "bell",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_RG1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Boreas in C. The windvane's louvers whistle a clean pitch the instant you twist them against the artificial squall.",
+        "sfx": "chime",
+        "cameraPulse": 0.14,
+        "convictionAxis": "rationalism",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Tune the Boreas Brass Windvane",
+      "title": "The Caged North Wind",
+      "inspectText": "Copper shutters throttle a roaring mountain gale into an artificial mist-curtain that conceals Veilkeep from passing ships.",
+      "choiceA": {
+        "label": "Angle the louvers to harmonize Boreas in C for Lord Aurelius",
+        "outcomeText": "A pure bass note sings across the terrace, weakening the false storm above the battlements.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Redirect the updraft to gain speed across the parapet stones",
+        "outcomeText": "Tailwind snaps your cloak taut—turning Vaelor's weather machine into your personal sprint lane.",
+        "conviction": "rationalism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "RG2",
+    "wing": "Rooftop Gardens",
+    "purpose": "Uses shifting clockwork wind-baffles to illustrate how Vaelor herds both weather and wanderers in circles.",
+    "engagementHook": "Adjust the Gale-Baffle Anemometer Vane to calm crosswinds and clear the route to the Glider Launch.",
+    "focalProp": {
+      "id": "STORY_PROP_RG2",
+      "label": "Gale-Baffle Anemometer Vane",
+      "model": "/assets/models/props/rooftop_windvane.glb",
+      "position": [-4.1, 0, -3.0],
+      "scale": 1.1,
+      "animation": "sway",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#12263a",
+      "fogDensity": 0.022,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RG2_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "Brass wind-walls clacking shut every ten seconds. It's a hedge maze built out of howling air.",
+        "sfx": "gravity",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_RG2_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Lord Aurelius the Sky-Sovereign [Echo]",
+        "text": "Eurus in G, Notus in C! Break the baffle rhythm and the false storm tears itself to ribbons!",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_RG2_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Pinned the governor wheel. The howling crosswind drops to a whisper, opening a clean sightline toward the Glider Launch.",
+        "sfx": "pickup",
+        "cameraPulse": 0.15,
+        "convictionAxis": "rationalism",
+        "moonsReward": 15
+      },
+      {
+        "id": "BEAT_RG2_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "The bronze wind-gates fold flat against the balustrade, silencing the labyrinth's artificial gale.",
+        "sfx": "chime",
+        "cameraPulse": 0.14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Calibrate the Gale-Baffle Anemometer Vane",
+      "title": "Labyrinth of Air",
+      "inspectText": "Spinning brass cups feed gears that slam louvered doors across the rooftop terrace on a strict ten-second cadence.",
+      "choiceA": {
+        "label": "Jam the governor gear with a brass wedge to hold all corridors open",
+        "outcomeText": "Every baffle locks flush, stripping the maze of its teeth.",
+        "conviction": "rationalism",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Channel the full gust skyward to scatter the storm clouds",
+        "outcomeText": "For a brief, breathtaking second, real starlight pierces the rooftop mist.",
+        "conviction": "empathy",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "RG3",
+    "wing": "Rooftop Gardens",
+    "purpose": "Preserves the silk-and-spruce glider rig built by would-be escapees dreaming of flying beyond the crag.",
+    "engagementHook": "Inspect the Sky-Sovereign Launch Vane to trace the thermal glide corridor toward Vista Point.",
+    "focalProp": {
+      "id": "STORY_PROP_RG3",
+      "label": "Sky-Sovereign Launch Vane",
+      "model": "/assets/models/props/rooftop_windvane.glb",
+      "position": [3.9, 0, -3.3],
+      "scale": 1.1,
+      "animation": "spin",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#142033",
+      "fogDensity": 0.017,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RG3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Canvas wings stitched from curtains and piano wire, pointed straight at Greyport's distant harbor lights. Somebody had nerve.",
+        "sfx": "chime",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_RG3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Lady Cynthia Vaelor [Echo]",
+        "text": "If we leap from the launch rail together, Kaelen, do you think the wind will carry us past the reef?",
+        "sfx": "whisper",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_RG3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Golden gryphon feathers knotted into the rigging—Lord Aurelius blessed this rail before the baffles pinned him down.",
+        "sfx": "pickup",
+        "cameraPulse": 0.15,
+        "convictionAxis": "empathy",
+        "moonsReward": 15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Check the Sky-Sovereign Launch Vane",
+      "title": "Wings of Curtain Silk",
+      "inspectText": "A golden feather gleams lashed to the windvane pointer beside flight notes signed 'For whoever dares the drop.'",
+      "choiceA": {
+        "label": "Bind the golden feather to your cloak clasp to honor Aurelius's pact",
+        "outcomeText": "Your stride feels lighter at the cliff edge, buoyed by the Sky-Sovereign's promise.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Strip the taut piano-wire tensioners for lockpicks and snares",
+        "outcomeText": "High-tensile wire makes better thief's gear than prayers to the clouds.",
+        "conviction": "solipsism",
+        "moons": 17
+      }
+    }
+  },
+  {
+    "sceneId": "RG4",
+    "wing": "Rooftop Gardens",
+    "purpose": "Offers the panoramic overlook where Veilkeep's false horizon meets the real sea—and drops straight back to S00.",
+    "engagementHook": "Align the False-Horizon Beacon Vane to spot the distant Greyport lighthouse and open the parapet return zip.",
+    "focalProp": {
+      "id": "STORY_PROP_RG4",
+      "label": "False-Horizon Beacon Vane",
+      "model": "/assets/models/props/rooftop_windvane.glb",
+      "position": [-4.0, 0, -2.9],
+      "scale": 1.15,
+      "animation": "sway",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#161730",
+      "fogDensity": 0.016,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RG4_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "From up here you can see the seam—where Vaelor's purple fog ends like a cut curtain and the black Atlantic breathes beyond.",
+        "sfx": "chime",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_RG4_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Guildmaster Sable [via Starlight Raven]",
+        "text": "Greyport Harbor is still burning coal lamps three leagues west, Voss. The world kept turning while Vaelor held his breath.",
+        "sfx": "whisper",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_RG4_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "One real lighthouse blinking white on the horizon—proof enough that dawn still exists somewhere beyond this mountain.",
+        "sfx": "pickup",
+        "cameraPulse": 0.15,
+        "convictionAxis": "empathy",
+        "moonsReward": 16
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Sight Along the False-Horizon Beacon Vane",
+      "title": "The Seam of the World",
+      "inspectText": "Through the vane's brass peep-sight, Greyport's harbor lantern blinks steadily against the edge of Veilkeep's violet dome.",
+      "choiceA": {
+        "label": "Flash a mirror-signal back to Greyport to prove the crag still lives",
+        "outcomeText": "Three crisp blinks cross the black water—whether or not anyone sees, you refused to vanish.",
+        "conviction": "empathy",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Measure the dome's curvature to estimate the energy inside the Sanctum",
+        "outcomeText": "That much illusion requires an astronomical power source—meaning the Heart of Mirrors is even more valuable than Sable claimed.",
+        "conviction": "solipsism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "VR1",
+    "wing": "Void Realm",
+    "purpose": "Marks the frayed edge of Veilkeep's magic where unrendered memory dissolves into starless obsidian.",
+    "engagementHook": "Anchor your footing at the Threshold Null-Glass Monolith before stepping into the Dream Logic Room.",
+    "focalProp": {
+      "id": "STORY_PROP_VR1",
+      "label": "Threshold Null-Glass Monolith",
+      "model": "/assets/models/props/void_monolith.glb",
+      "position": [4.0, 0, -3.2],
+      "scale": 1.1,
+      "animation": "float",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#090614",
+      "fogDensity": 0.029,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_VR1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "The masonry just... stops. Past this arch there's no stone, only floating thoughts Vaelor couldn't bear to throw away.",
+        "sfx": "gravity",
+        "cameraPulse": 0.14
+      },
+      {
+        "id": "BEAT_VR1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Archillusionist Vaelor [Echo]",
+        "text": "Do not step off the glass, Kaelen! Everything I swept out of Cynthia's memory drifts in this dark!",
+        "sfx": "whisper",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_VR1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Cold obsidian humming like a struck wineglass. Touching it steadies the floating causeway ahead.",
+        "sfx": "chime",
+        "cameraPulse": 0.15,
+        "convictionAxis": "rationalism",
+        "moonsReward": 15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Touch the Threshold Null-Glass Monolith",
+      "title": "The Unrendered Margin",
+      "inspectText": "Faint gold veins pulse inside black glass—fragments of moments Vaelor deleted from his fortress's history.",
+      "choiceA": {
+        "label": "Focus on the weight of your boots and force the floor to obey physics",
+        "outcomeText": "Skepticism hardens the void beneath your heels into steady, navigable slate.",
+        "conviction": "rationalism",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Listen to the discarded memories crying inside the monolith",
+        "outcomeText": "You hear Cynthia laughing in the rain—a messy, muddy afternoon Vaelor edited out for being imperfect.",
+        "conviction": "empathy",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "VR2",
+    "wing": "Void Realm",
+    "purpose": "Subverts linear causality by folding Kaelen's own childhood memories of Veilkeep into shifting dream geometry.",
+    "engagementHook": "Stabilize the Memory-Refraction Monolith to align dream doorways and unlock the Void Core.",
+    "focalProp": {
+      "id": "STORY_PROP_VR2",
+      "label": "Memory-Refraction Monolith",
+      "model": "/assets/models/props/void_monolith.glb",
+      "position": [-4.1, 0, -3.1],
+      "scale": 1.15,
+      "animation": "pulse",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#0f071f",
+      "fogDensity": 0.027,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_VR2_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Lady Cynthia Vaelor [Echo]",
+        "text": "You promised you wouldn't grow old without me, Kaelen. Why do you have a thief's scars on your knuckles?",
+        "sfx": "whisper",
+        "cameraPulse": 0.13
+      },
+      {
+        "id": "BEAT_VR2_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Kaelen Voss",
+        "text": "Doors open onto rooms I haven't entered yet, and the floor tiles remember the exact size of a twelve-year-old boy's shoes.",
+        "sfx": "gravity",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_VR2_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "A dream only traps you while you argue with its rules. Name what's real, and the geometry snaps straight.",
+        "sfx": "shatter",
+        "cameraPulse": 0.17,
+        "convictionAxis": "rationalism",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_VR2_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "Refracted arches converge into a single luminous threshold leading straight into the Void Core.",
+        "sfx": "chime",
+        "cameraPulse": 0.15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Stabilize the Memory-Refraction Monolith",
+      "title": "The Night of Banishment",
+      "inspectText": "The glass replays the rainy night Vaelor cast a teenage Kaelen onto the cliff road with nothing but a broken silver compass.",
+      "choiceA": {
+        "label": "Forgive the frightened boy who couldn't save her then",
+        "outcomeText": "The suffocating weight lifts from your chest; you are not here to relive that night, only to finish it.",
+        "conviction": "empathy",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Turn that bitterness into cold precision—nobody casts you out twice",
+        "outcomeText": "The monolith fractures along razor lines, yielding a gleaming shard of void-silver.",
+        "conviction": "solipsism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "VR3",
+    "wing": "Void Realm",
+    "purpose": "Exposes the silent eye at the heart of Vaelor's spell—the empty grief beneath all the gilded theater.",
+    "engagementHook": "Attune the Heart-of-Silence Core Monolith to harvest void moons and open the phase-return back to S00.",
+    "focalProp": {
+      "id": "STORY_PROP_VR3",
+      "label": "Heart-of-Silence Core Monolith",
+      "model": "/assets/models/props/void_monolith.glb",
+      "position": [4.2, 0, -3.0],
+      "scale": 1.2,
+      "animation": "float",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#060814",
+      "fogDensity": 0.024,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_VR3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "No clockwork, no velvet, no applause. Just one quiet black pillar floating over nothing at all. This is the only honest room Vaelor ever made.",
+        "sfx": "gravity",
+        "cameraPulse": 0.15
+      },
+      {
+        "id": "BEAT_VR3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Archillusionist Vaelor [Echo]",
+        "text": "Do you hear it, Kaelen? That silence waiting behind the music box? That is why I built a mountain of glass.",
+        "sfx": "whisper",
+        "cameraPulse": 0.13
+      },
+      {
+        "id": "BEAT_VR3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Silence isn't the enemy, old man. Pretending it doesn't exist is what hollowed this whole house out.",
+        "sfx": "chime",
+        "cameraPulse": 0.18,
+        "convictionAxis": "empathy",
+        "moonsReward": 19
+      },
+      {
+        "id": "BEAT_VR3_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "A ring of starlight opens in the obsidian floor, anchoring a swift passage back to the Sunken Courtyard.",
+        "sfx": "chime",
+        "cameraPulse": 0.16
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Commune with the Heart-of-Silence Core Monolith",
+      "title": "What Lies Beneath the Song",
+      "inspectText": "Resting at the base of the silent monolith is an empty porcelain teacup and a single unlit wax candle.",
+      "choiceA": {
+        "label": "Strike a spark to light the candle in the dark",
+        "outcomeText": "A tiny honest flame pushes back an acre of void—small, mortal, and utterly real.",
+        "conviction": "empathy",
+        "moons": 18
+      },
+      "choiceB": {
+        "label": "Absorb the core's resonant stillness to steady your hand for the Sanctum",
+        "outcomeText": "Your pulse slows to iron discipline; no illusion in Veilkeep will rattle your aim now.",
+        "conviction": "rationalism",
+        "moons": 19
+      }
+    }
+  },
+  {
+    "sceneId": "RS1",
+    "wing": "Relativity Cloister",
+    "purpose": "Opens the six-room Escher-inspired Relativity Wing where architectural perspective shifts with every threshold.",
+    "engagementHook": "Consult the Euclidean Horizon Table to establish your reference axis before tackling the Double-Sided Stair.",
+    "focalProp": {
+      "id": "STORY_PROP_RS1",
+      "label": "Euclidean Horizon Table",
+      "model": "/assets/models/props/constellation_table.glb",
+      "position": [-3.9, 0, -3.1],
+      "scale": 1.0,
+      "animation": "spin",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#0f1b2e",
+      "fogDensity": 0.02,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RS1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Three staircases climbing toward three different ceilings, and every banister polished like new. Vaelor's architect must have lost his mind by Tuesday.",
+        "sfx": "gravity",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_RS1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Astronomer-Captain Oryn [Echo]",
+        "text": "Keep one eye on the compass rose, thief. In the Relativity Wing, 'up' is merely a local agreement.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_RS1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Brass gimbals keep the drafting plate level while the surrounding pillars lean ten degrees west. Handy little compass for a crooked house.",
+        "sfx": "pickup",
+        "cameraPulse": 0.13,
+        "convictionAxis": "rationalism",
+        "moonsReward": 13
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Study the Euclidean Horizon Table",
+      "title": "Three Ceilings",
+      "inspectText": "An architect's blueprint depicts six interconnected chambers folding into a single impossible cube.",
+      "choiceA": {
+        "label": "Trace the six-room fold to predict every upcoming gravity axis",
+        "outcomeText": "Once you see the cube's hinge-lines, the labyrinth stops feeling magical and starts looking mechanical.",
+        "conviction": "rationalism",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Pocket the architect's ivory plumb-bob for luck",
+        "outcomeText": "Even in folded space, a good thief keeps a weighted string ready.",
+        "conviction": "solipsism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "RS2",
+    "wing": "Relativity Cloister",
+    "purpose": "Demonstrates duality in Veilkeep—footprints walking simultaneously along both top and underside of the same staircase.",
+    "engagementHook": "Read the Bifurcated Stair Plumb-Table to discern which footfalls belong to the living and which are inverted echoes.",
+    "focalProp": {
+      "id": "STORY_PROP_RS2",
+      "label": "Bifurcated Stair Plumb-Table",
+      "model": "/assets/models/props/constellation_table.glb",
+      "position": [4.0, 0, -2.9],
+      "scale": 1.0,
+      "animation": "pendulum",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#101e33",
+      "fogDensity": 0.021,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RS2_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "Muddy bootprints on the steps above my head—and clean satin slippers descending underneath. Two versions of the same night, sharing one riser.",
+        "sfx": "gravity",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_RS2_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Mister Bartholomew Sterling [Echo]",
+        "text": "Kindly keep to the right-hand balustrade, Master Voss—the upside-down footmen are carrying soup tureens.",
+        "sfx": "whisper",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_RS2_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Two brass pendulums swing in exact opposition—one for the Duke's memory, one for the world as it actually happened.",
+        "sfx": "chime",
+        "cameraPulse": 0.14,
+        "convictionAxis": "rationalism",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Bifurcated Stair Plumb-Table",
+      "title": "Two Sides of One Step",
+      "inspectText": "Twin pendulums tick over chalk footprints—one set rushing upstairs in panic, the other calmly descending to tea.",
+      "choiceA": {
+        "label": "Synchronize the opposing pendulums to steady the stairwell",
+        "outcomeText": "The ghostly clatter of upside-down teacups settles into calm symmetry.",
+        "conviction": "rationalism",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Leave a chalk mark beside the panicked footprints so they aren't forgotten",
+        "outcomeText": "Someone ran these stairs trying to reach a doctor; Vaelor can flip the stones, not the truth.",
+        "conviction": "empathy",
+        "moons": 14
+      }
+    }
+  },
+  {
+    "sceneId": "RS3",
+    "wing": "Relativity Cloister",
+    "purpose": "Turns portraits into floor tiles and carpets into walls—forcing Kaelen to see Vaelor's family history from a sideways angle.",
+    "engagementHook": "Examine the Lateral Gravity Drafting Table to decode the sideways family portraits before entering the Perspective Hub.",
+    "focalProp": {
+      "id": "STORY_PROP_RS3",
+      "label": "Lateral Gravity Drafting Table",
+      "model": "/assets/models/props/constellation_table.glb",
+      "position": [-4.1, 0, -3.2],
+      "scale": 1.05,
+      "animation": "float",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#161530",
+      "fogDensity": 0.022,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RS3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Walking across oil paintings of dead Vaelor dukes while Persian rugs hang like tapestries overhead. I've always wanted to step on nobility.",
+        "sfx": "chime",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_RS3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Lady Cynthia Vaelor [Echo]",
+        "text": "If you tilt your head left, Kaelen, Mother's portrait smiles again. Father couldn't bear to look at her straight on.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_RS3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Look at the painted frame edges—Cynthia's portrait was painted over three times, each time a little younger, a little paler.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "empathy",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Lateral Gravity Drafting Table",
+      "title": "Overpainted Faces",
+      "inspectText": "Turpentine rags and gilded corner-frames rest beside an unfinished canvas where Kaelen's own boyhood figure was painted out in dark varnish.",
+      "choiceA": {
+        "label": "Wipe a corner of dark varnish away to reveal the boy beside Cynthia",
+        "outcomeText": "Two ragged kids grinning on the terrace stone emerge from beneath Vaelor's revision.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Leave yourself erased—anonymity is a thief's finest armor",
+        "outcomeText": "Let Vaelor paint whatever history flatters him; the ghost he erased is standing in his house.",
+        "conviction": "solipsism",
+        "moons": 16
+      }
+    }
+  },
+  {
+    "sceneId": "RS4",
+    "wing": "Relativity Cloister",
+    "purpose": "Forms the central geometric axis where all four gravity planes of the Relativity Wing intersect.",
+    "engagementHook": "Align the Vanishing-Point Compass Table to lock the spatial hub and open the path to the Window Garden.",
+    "focalProp": {
+      "id": "STORY_PROP_RS4",
+      "label": "Vanishing-Point Compass Table",
+      "model": "/assets/models/props/constellation_table.glb",
+      "position": [4.0, 0, -3.3],
+      "scale": 1.15,
+      "animation": "spin",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#141a2b",
+      "fogDensity": 0.019,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RS4_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "Every arch in this rotunda narrows toward a single golden pin in the center. Stand in the wrong corner and you feel twelve feet tall.",
+        "sfx": "gravity",
+        "cameraPulse": 0.13
+      },
+      {
+        "id": "BEAT_RS4_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Archillusionist Vaelor [Echo]",
+        "text": "Perspective is obedience, Kaelen! Move the vanishing point by one inch and an empire collapses into a dollhouse!",
+        "sfx": "whisper",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_RS4_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Lock the compass ring to the true horizon and the arches stop stretching. Even Vaelor's grandest tricks fold when you measure them.",
+        "sfx": "chime",
+        "cameraPulse": 0.16,
+        "convictionAxis": "rationalism",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_RS4_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "Four brass sightlines click into alignment, unlocking the sun-framed corridor into the Window Garden.",
+        "sfx": "bell",
+        "cameraPulse": 0.15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Turn the Vanishing-Point Compass Table",
+      "title": "The Architect's Horizon",
+      "inspectText": "Four brass lenses project intersecting gold grids across the vault; one lens is cracked and shows real ivy growing outside.",
+      "choiceA": {
+        "label": "Focus the hub on the cracked lens showing genuine outside ivy",
+        "outcomeText": "Honest proportions snap back into place, shrinking Vaelor's theater to human scale.",
+        "conviction": "rationalism",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Twist the lenses to expand your own vantage across the wing",
+        "outcomeText": "Every doorway reveals its hidden caches in sharp relief—perspective belongs to the one holding the glass.",
+        "conviction": "solipsism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "RS5",
+    "wing": "Relativity Cloister",
+    "purpose": "Offers a surreal botanical respite where potted cypresses grow horizontally toward windows opening onto moonlit clouds.",
+    "engagementHook": "Tend or harvest the Inverted Conservatory Table to uncover the final link to the floating Dining Table.",
+    "focalProp": {
+      "id": "STORY_PROP_RS5",
+      "label": "Inverted Conservatory Table",
+      "model": "/assets/models/props/constellation_table.glb",
+      "position": [-3.8, 0, -2.8],
+      "scale": 1.0,
+      "animation": "sway",
+      "accentColor": "#10b981"
+    },
+    "ambientMood": {
+      "fogHex": "#0f2421",
+      "fogDensity": 0.02,
+      "accentHex": "#10b981"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RS5_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.2,
+        "speaker": "Kaelen Voss",
+        "text": "Rosemary and night-jasmine growing sideways out of wall planters—still reaching for a window even when nobody told them which way is sky.",
+        "sfx": "chime",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_RS5_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Yggdra the Ancient Bough [Echo]",
+        "text": "Life bends, shadow-walker, yet it never forgets light. Even in a tilted tower, green shoots remember the sun.",
+        "sfx": "whisper",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_RS5_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "A brass watering can bolted upside-down to a garden log—Cynthia's handwriting still legible under the dried moss.",
+        "sfx": "pickup",
+        "cameraPulse": 0.13,
+        "convictionAxis": "empathy",
+        "moonsReward": 14
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Examine the Inverted Conservatory Table",
+      "title": "Sideways Jasmine",
+      "inspectText": "A single white jasmine blossom has cracked a pane of stained glass to reach the cold mountain air outside.",
+      "choiceA": {
+        "label": "Widen the window latch so fresh night air feeds the stubborn vine",
+        "outcomeText": "Fragrant mountain breeze sweeps the chamber, making the illusion feel thin as cobweb.",
+        "conviction": "empathy",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Clip a night-jasmine sprig for a sharp counter-illusion tonic",
+        "outcomeText": "Its crisp scent clears mirror-fog from the lungs in a single breath.",
+        "conviction": "rationalism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "RS6",
+    "wing": "Relativity Cloister",
+    "purpose": "Concludes the Relativity Wing with a gravity-suspended family dinner table set forever for three—Vaelor, Cynthia, and an empty third chair.",
+    "engagementHook": "Inspect the Zero-Gravity Banquet Chart to witness the Duke's broken family memory and unlock the return leap to S00.",
+    "focalProp": {
+      "id": "STORY_PROP_RS6",
+      "label": "Zero-Gravity Banquet Chart",
+      "model": "/assets/models/props/constellation_table.glb",
+      "position": [4.1, 0, -3.0],
+      "scale": 1.1,
+      "animation": "float",
+      "accentColor": "#f59e0b"
+    },
+    "ambientMood": {
+      "fogHex": "#1f1812",
+      "fogDensity": 0.02,
+      "accentHex": "#f59e0b"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RS6_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "Silverware hovering an inch above the tablecloth, wine suspended mid-pour in crystal arcs. Three place settings—and mine is still laid with a soup spoon.",
+        "sfx": "gravity",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_RS6_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Mister Bartholomew Sterling [Echo]",
+        "text": "The third chair remained laid every evening, Master Voss, though the Master forbade anyone to speak why.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_RS6_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "He banished me into the snow, yet couldn't bear to clear my plate. Grief makes hypocrites of us all.",
+        "sfx": "pickup",
+        "cameraPulse": 0.15,
+        "convictionAxis": "empathy",
+        "moonsReward": 17
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Zero-Gravity Banquet Chart",
+      "title": "The Third Place Setting",
+      "inspectText": "A folded napkin at the third chair bears a tarnished silver swallow-pin—the exact match to Kaelen's childhood cloak clasp.",
+      "choiceA": {
+        "label": "Set the floating glass gently onto the cloth and lay the third chair to rest",
+        "outcomeText": "Every suspended spoon settles with one soft silver chime—acknowledging a family that can never be replayed.",
+        "conviction": "empathy",
+        "moons": 17
+      },
+      "choiceB": {
+        "label": "Pocket the silver swallow-pin without looking back",
+        "outcomeText": "You outgrew that chair fourteen mortal years ago; silver spends better than nostalgia.",
+        "conviction": "solipsism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "CO3",
+    "wing": "Colosseum",
+    "purpose": "Stages Duchess Seraphina Vane's glass-stage tragedy and grants insight into the Mirror Phase traversal brand.",
+    "engagementHook": "Kindle Duchess Seraphina's Stage Brazier to shatter phantom footlights and claim passage back to the courtyard.",
+    "focalProp": {
+      "id": "STORY_PROP_CO3",
+      "label": "Duchess Seraphina's Stage Brazier",
+      "model": "/assets/models/props/colosseum_brazier.glb",
+      "position": [-4.2, 0, -3.3],
+      "scale": 1.15,
+      "animation": "pulse",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#1c1029",
+      "fogDensity": 0.021,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_CO3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "A stage cut from bevelled prism-glass. Every step splits my shadow into three actors playing different acts of the same play.",
+        "sfx": "shatter",
+        "cameraPulse": 0.13
+      },
+      {
+        "id": "BEAT_CO3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Clockwork Echo",
+        "text": "Curtain up! Duchess Seraphina enters from the mirror-wings—applaud, or the footlights will sear your eyes!",
+        "sfx": "chime",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_CO3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Seraphina's prompt-book ends halfway through Act Three—Vaelor cut the tragic final scene and looped the curtain call forever.",
+        "sfx": "pickup",
+        "cameraPulse": 0.16,
+        "convictionAxis": "rationalism",
+        "moonsReward": 18
+      },
+      {
+        "id": "BEAT_CO3_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "The crystal footlights dim to warm amber; a mirror-phase portal shimmers open toward the Sunken Courtyard.",
+        "sfx": "shatter",
+        "cameraPulse": 0.17
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect Duchess Seraphina's Stage Brazier",
+      "title": "The Unfinished Act Three",
+      "inspectText": "Charred prompt-pages curl around violet theatrical fire; the excised final line reads: 'And when the mask drops, the house breathes.'",
+      "choiceA": {
+        "label": "Speak the excised final line aloud to end the endless curtain call",
+        "outcomeText": "Heavy velvet curtains drop with dignified finality, freeing the crystal stage from its loop.",
+        "conviction": "empathy",
+        "moons": 17
+      },
+      "choiceB": {
+        "label": "Bottle the prism-flame from the footlights to sharpen your Mirror Phase",
+        "outcomeText": "Violet sparks dance along your sleeves—if Veilkeep is a stage, you'll own the trapdoors.",
+        "conviction": "solipsism",
+        "moons": 19
+      }
+    }
+  },
+  {
+    "sceneId": "CR1",
+    "wing": "Chronomancy",
+    "purpose": "Houses the Inverted Chronos Sandglass that regulates Veilkeep's 5.714 time-dilation field.",
+    "engagementHook": "Examine the upward-flowing Chronos Sandglass to weigh the cost of breaking eighty subjective winters at once.",
+    "focalProp": {
+      "id": "STORY_PROP_CR1",
+      "label": "Inverted Chronos Sandglass",
+      "model": "/assets/models/props/chronos_hourglass.glb",
+      "position": [4.0, 0, -3.1],
+      "scale": 1.15,
+      "animation": "float",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#1f190e",
+      "fogDensity": 0.022,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_CR1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "Gold sand rising from the bottom bulb to the top—one grain at a time, un-spending every minute since the lockdown began.",
+        "sfx": "chime",
+        "cameraPulse": 0.13
+      },
+      {
+        "id": "BEAT_CR1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Librarian Maren [Echo]",
+        "text": "Fourteen mortal winters outside, eighty inside. That sandglass is the ledger where Vaelor hides the interest.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_CR1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Archillusionist Vaelor [Echo]",
+        "text": "Turn that glass right-side up, Kaelen, and every hair on Orin's head turns white before your eyes! Dare you judge me now?",
+        "sfx": "bell",
+        "cameraPulse": 0.18,
+        "convictionAxis": "rationalism",
+        "moonsReward": 18
+      },
+      {
+        "id": "BEAT_CR1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Kaelen Voss",
+        "text": "The brass gimbal pauses mid-turn, holding a fragile truce between stolen time and the mortal clock.",
+        "sfx": "chime",
+        "cameraPulse": 0.15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Inspect the Inverted Chronos Sandglass",
+      "title": "Interest on Stolen Time",
+      "inspectText": "Golden dust streams upward past etched years—1886 repeating endlessly in fine engraved calligraphy along the brass frame.",
+      "choiceA": {
+        "label": "Slow the brass regulator gently so time returns without crushing the living",
+        "outcomeText": "The upward cascade eases to a measured drift—a humane bridge back toward real daylight.",
+        "conviction": "empathy",
+        "moons": 17
+      },
+      "choiceB": {
+        "label": "Record the chronomantic gear-ratio to dismantle Vaelor's stasis at the core",
+        "outcomeText": "Every clockwork miracle has a pinion you can slip a blade between; now you have its exact pitch.",
+        "conviction": "rationalism",
+        "moons": 19
+      }
+    }
+  },
+  {
+    "sceneId": "MS3",
+    "wing": "Music Salon",
+    "purpose": "Preserves Maestro Niccolò's brass-string harpsichord where Cynthia's lullaby was first transcribed onto bronze cylinders.",
+    "engagementHook": "Play the resonant chord on Maestro Niccolò's Harpsichord to unlock memory harmonics and the salon's exit.",
+    "focalProp": {
+      "id": "STORY_PROP_MS3",
+      "label": "Maestro Niccolò's Brass-String Harpsichord",
+      "model": "/assets/models/props/maestro_harpsichord.glb",
+      "position": [-4.1, 0, -3.2],
+      "scale": 1.15,
+      "animation": "pulse",
+      "accentColor": "#d4af37"
+    },
+    "ambientMood": {
+      "fogHex": "#1c1524",
+      "fogDensity": 0.02,
+      "accentHex": "#d4af37"
+    },
+    "beats": [
+      {
+        "id": "BEAT_MS3_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "Parquet tiles humming like a cello's belly, and an ivory keyboard still depressed on a minor seventh—waiting for the resolution note.",
+        "sfx": "chime",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_MS3_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Lady Cynthia Vaelor [Echo]",
+        "text": "Maestro Niccolò said a lullaby should never end on a question, Kaelen. Father tore off the last bar so the song could never finish.",
+        "sfx": "whisper",
+        "cameraPulse": 0.12
+      },
+      {
+        "id": "BEAT_MS3_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Three brass cylinders noted on the music rack: Harmony, Grief, and Truth. Vaelor played Harmony ten thousand times and hid the other two.",
+        "sfx": "chime",
+        "cameraPulse": 0.16,
+        "convictionAxis": "empathy",
+        "moonsReward": 18
+      },
+      {
+        "id": "BEAT_MS3_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "A clear major tonic resolves across the parquet floor, unsealing the conservatory gallery door.",
+        "sfx": "chime",
+        "cameraPulse": 0.15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Play Maestro Niccolò's Brass-String Harpsichord",
+      "title": "The Torn Final Bar",
+      "inspectText": "Sheet music for 'Cynthia's Starlight Lullaby' stops mid-measure, its final tonic chord scratched out in frantic black ink.",
+      "choiceA": {
+        "label": "Strike the missing tonic chord gently to let the lullaby finish",
+        "outcomeText": "Warm brass resonance fills the salon; for the first time in eighty winters, the chandeliers stop trembling.",
+        "conviction": "empathy",
+        "moons": 18
+      },
+      "choiceB": {
+        "label": "Measure the brass string tension to tune your blade against mirror resonance",
+        "outcomeText": "Matching Veilkeep's harmonic frequency turns Whisper into a glass-cutter.",
+        "conviction": "rationalism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "WR1",
+    "wing": "Wayfarer's Rest",
+    "purpose": "Provides the sole mirror-free hearth outside Vaelor's clock—where Steward Sterling shelters wanderers and trades honest steel.",
+    "engagementHook": "Check Steward Sterling's Rumor & Bounty Board between delves to track fortress mysteries and invest silver moons.",
+    "focalProp": {
+      "id": "STORY_PROP_WR1",
+      "label": "Steward Sterling's Rumor & Bounty Board",
+      "model": "/assets/models/props/barracks_wartable.glb",
+      "position": [4.0, 0, -2.9],
+      "scale": 1.0,
+      "animation": "sway",
+      "accentColor": "#f59e0b"
+    },
+    "ambientMood": {
+      "fogHex": "#261a10",
+      "fogDensity": 0.017,
+      "accentHex": "#f59e0b"
+    },
+    "beats": [
+      {
+        "id": "BEAT_WR1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Steward Sterling",
+        "text": "No mirrors, no portcullises, no Duke. Just a real fire, something brown in the kettle, and a clock that minded its own business.",
+        "sfx": "chime",
+        "cameraPulse": 0.06
+      },
+      {
+        "id": "BEAT_WR1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 9.0,
+        "speaker": "Steward Sterling",
+        "text": "The Watch posted a fresh bounty on a 'Shadowhand'—which between us is a job description, not a name. Mind the loose step on your way out.",
+        "sfx": "whisper",
+        "cameraPulse": 0.06
+      },
+      {
+        "id": "BEAT_WR1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Chalk rumors pinned beside dry whetstones: blue hedge-flowers tracking lenses, a lonely watcher in the spire, and a tavern chair kept warm for eighty years.",
+        "sfx": "pickup",
+        "cameraPulse": 0.11,
+        "convictionAxis": "empathy",
+        "moonsReward": 12
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Read Steward Sterling's Rumor & Bounty Board",
+      "title": "A Chair Kept Warm",
+      "inspectText": "Pinned under a brass mug sits a crumpled notice offering fifty moons for 'the thief who stole the Duke's silence' beside a note for Astronomer Oryn.",
+      "choiceA": {
+        "label": "Toss a silver coin into the hearth-jar to buy Oryn's empty chair another winter",
+        "outcomeText": "Sterling nods once without smiling—a sanctuary stays standing only because stubborn people keep paying the firewood.",
+        "conviction": "empathy",
+        "moons": 12
+      },
+      "choiceB": {
+        "label": "Pocket your own bounty poster as a souvenir for Guildmaster Sable",
+        "outcomeText": "A fifty-moon bounty is an insult—by sunrise, Veilkeep will know what a Shadowhand actually costs.",
+        "conviction": "solipsism",
+        "moons": 15
+      }
+    }
+  },
+  {
+    "sceneId": "MZ1",
+    "wing": "Labyrinth Courtyard",
+    "purpose": "Tests navigation and perception inside living topiary hedges that shift behind anyone walking without a true bearing.",
+    "engagementHook": "Triangulate the Trilateration Flora Waystone using moon-blossom alignment to solve the Arcane Hedge Maze.",
+    "focalProp": {
+      "id": "STORY_PROP_MZ1",
+      "label": "Trilateration Flora Waystone",
+      "model": "/assets/models/props/waystone_runic.glb",
+      "position": [-4.0, 0, -3.2],
+      "scale": 1.1,
+      "animation": "pulse",
+      "accentColor": "#10b981"
+    },
+    "ambientMood": {
+      "fogHex": "#0d2119",
+      "fogDensity": 0.025,
+      "accentHex": "#10b981"
+    },
+    "beats": [
+      {
+        "id": "BEAT_MZ1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.1,
+        "speaker": "Kaelen Voss",
+        "text": "Boxwood walls rustling without wind—and pale blue moon-flowers leaning toward my cloak like compass needles.",
+        "sfx": "whisper",
+        "cameraPulse": 0.09
+      },
+      {
+        "id": "BEAT_MZ1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Steward Sterling [Echo]",
+        "text": "Old Fenwick swore those blue blossoms only follow someone carrying honest glass. Trust the petals, not the gravel paths.",
+        "sfx": "chime",
+        "cameraPulse": 0.08
+      },
+      {
+        "id": "BEAT_MZ1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "Three runic sight-grooves etched into moss-stone—line up the waystones and the hedge stops rewriting itself behind my heels.",
+        "sfx": "pickup",
+        "cameraPulse": 0.14,
+        "convictionAxis": "rationalism",
+        "moonsReward": 15
+      },
+      {
+        "id": "BEAT_MZ1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "Three waystones pulse emerald in unison; the shifting boxwood roots anchor firmly into the earth.",
+        "sfx": "chime",
+        "cameraPulse": 0.16
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Attune the Trilateration Flora Waystone",
+      "title": "Compass of Blue Petals",
+      "inspectText": "Luminescent blossoms curl around carved triangulation runes pointing back toward the Gatehouse and upward to the Observatory.",
+      "choiceA": {
+        "label": "Clear the choking ivy from the runes to anchor the maze cleanly",
+        "outcomeText": "Every false turn settles still, revealing a clear emerald sightline across the courtyard.",
+        "conviction": "rationalism",
+        "moons": 15
+      },
+      "choiceB": {
+        "label": "Tie a ribbon from your cloak to the hedge so lost wanderers find the exit",
+        "outcomeText": "Even a living labyrinth respects an honest trail-marker left in kindness.",
+        "conviction": "empathy",
+        "moons": 14
+      }
+    }
+  },
+  {
+    "sceneId": "OW9",
+    "wing": "Observatory Spire",
+    "purpose": "Unites Kaelen with Astronomer-Captain Oryn's eighty-year vigil over the Orrery of Last Light.",
+    "engagementHook": "Align the armillary rings at Oryn's Last-Light Armillary to extinguish a false star and claim the Orrery Lens.",
+    "focalProp": {
+      "id": "STORY_PROP_OW9",
+      "label": "Oryn's Last-Light Armillary",
+      "model": "/assets/models/props/orrery_armillary.glb",
+      "position": [-3.8, 0, -2.9],
+      "scale": 1.1,
+      "animation": "spin",
+      "accentColor": "#38bdf8"
+    },
+    "ambientMood": {
+      "fogHex": "#091426",
+      "fogDensity": 0.018,
+      "accentHex": "#38bdf8"
+    },
+    "beats": [
+      {
+        "id": "BEAT_OW9_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Astronomer-Captain Oryn",
+        "text": "Step softly, thief—your shadow is loud, and it drowns the lenses. Look at the brass rings: someone has been editing the heavens.",
+        "sfx": "chime",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_OW9_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.5,
+        "speaker": "Astronomer-Captain Oryn",
+        "text": "The plates were never a map; they are an argument. Turn the outer ecliptic to true north and watch a counterfeit star go out.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_OW9_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Astronomer-Captain Oryn",
+        "text": "There—hear that brass click? The sky remembers what the living choose to forget. Take my lens and see the seams Vaelor left.",
+        "sfx": "pickup",
+        "cameraPulse": 0.16,
+        "convictionAxis": "rationalism",
+        "moonsReward": 17
+      },
+      {
+        "id": "BEAT_OW9_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Astronomer-Captain Oryn",
+        "text": "The orrery turns true at last. Somewhere overhead, a false star sputters into honest dark.",
+        "sfx": "chime",
+        "cameraPulse": 0.17
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Align Oryn's Last-Light Armillary",
+      "title": "The Last True Window",
+      "inspectText": "Nested brass spheres spin around a cracked sapphire sun; Oryn's gloved fingers have worn grooves into the true-north meridian.",
+      "choiceA": {
+        "label": "Tell Oryn that Steward Sterling still keeps a chair warm for him at the Rest",
+        "outcomeText": "The old astronomer pretends not to hear—yet his shoulder drops an inch, and he adjusts the lens with gentler hands.",
+        "conviction": "empathy",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Decode the celestial cipher etched inside the innermost ring",
+        "outcomeText": "Every seam in Veilkeep's sky-dome snaps into focus—like stitch-marks on a painted backdrop.",
+        "conviction": "rationalism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "RC9",
+    "wing": "Relativity Annex",
+    "purpose": "Pushes Vaelor's gravity-inversion engine to its limit inside a compact rotating cube where floor and ceiling swap roles.",
+    "engagementHook": "Pull the Zenith Inversion Crank-Lever to flip gravity and reach the Tumbling Chamber's ceiling lock.",
+    "focalProp": {
+      "id": "STORY_PROP_RC9",
+      "label": "Zenith Inversion Crank-Lever",
+      "model": "/assets/models/props/gravity_lever.glb",
+      "position": [3.6, 0, -2.8],
+      "scale": 1.0,
+      "animation": "pendulum",
+      "accentColor": "#a855f7"
+    },
+    "ambientMood": {
+      "fogHex": "#14102b",
+      "fogDensity": 0.023,
+      "accentHex": "#a855f7"
+    },
+    "beats": [
+      {
+        "id": "BEAT_RC9_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Kaelen Voss",
+        "text": "Chandeliers bolted to the floor, floorboards overhead, and my stomach trying to resign. Definitely one of Vaelor's sharper pranks.",
+        "sfx": "gravity",
+        "cameraPulse": 0.14
+      },
+      {
+        "id": "BEAT_RC9_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Clockwork Echo",
+        "text": "Anchor your boots with cold iron before throwing the zenith crank, or you'll meet the skylight face-first!",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_RC9_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Kaelen Voss",
+        "text": "One heave on the brass crank and the room rolls like a skiff in a squall. Up is down—and the ceiling lock is within arm's reach.",
+        "sfx": "gravity",
+        "cameraPulse": 0.18,
+        "convictionAxis": "rationalism",
+        "moonsReward": 16
+      },
+      {
+        "id": "BEAT_RC9_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Veilkeep Architecture",
+        "text": "The brass gyroscope locks upright with a metallic sigh, steadying the Tumbling Chamber's floor.",
+        "sfx": "bell",
+        "cameraPulse": 0.15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Throw the Zenith Inversion Crank-Lever",
+      "title": "Walking the Skylight",
+      "inspectText": "A notched brass arc marks 0, 90, and 180 degrees; scratch-marks on the ceiling show a previous thief's boot-nails.",
+      "choiceA": {
+        "label": "Engage the 180-degree notch with cold iron grounding your stance",
+        "outcomeText": "Gravity flips cleanly without dizzying your aim—mastering physics beats fearing magic.",
+        "conviction": "rationalism",
+        "moons": 17
+      },
+      "choiceB": {
+        "label": "Ride the full spin freehand just to prove you can",
+        "outcomeText": "You land cat-footed on the chandelier crown, grinning into the violet dark.",
+        "conviction": "solipsism",
+        "moons": 18
+      }
+    }
+  },
+  {
+    "sceneId": "JC1",
+    "wing": "Jester's Court",
+    "purpose": "Tests grace, nerve, and the art of letting go through Pip the Perpetual's endless juggling vigil for empty seats.",
+    "engagementHook": "Match the Sun-Moon-Star glyph cadence on Pip's Balancing Plinth to win the Jester's respect and exit toward Servants' Quarters.",
+    "focalProp": {
+      "id": "STORY_PROP_JC1",
+      "label": "Pip's Nine-Orb Balancing Plinth",
+      "model": "/assets/models/props/jester_plinth.glb",
+      "position": [-3.5, 0, -2.7],
+      "scale": 1.0,
+      "animation": "spin",
+      "accentColor": "#f59e0b"
+    },
+    "ambientMood": {
+      "fogHex": "#211524",
+      "fogDensity": 0.021,
+      "accentHex": "#f59e0b"
+    },
+    "beats": [
+      {
+        "id": "BEAT_JC1_ENTER",
+        "trigger": "on_enter",
+        "delaySeconds": 1.0,
+        "speaker": "Pip the Perpetual",
+        "text": "A guest with a thief's hands and a liar's smile! Keep your eyes on the glass orbs, friend—glass is the only honest thing in this court!",
+        "sfx": "chime",
+        "cameraPulse": 0.11
+      },
+      {
+        "id": "BEAT_JC1_TIMER",
+        "trigger": "timer",
+        "delaySeconds": 8.0,
+        "speaker": "Pip the Perpetual",
+        "text": "Sun, then Moon, then Star—never drop the rhythm! If I stop juggling, I might notice nobody has sat in the royal box for eighty winters.",
+        "sfx": "whisper",
+        "cameraPulse": 0.1
+      },
+      {
+        "id": "BEAT_JC1_INTERACT",
+        "trigger": "on_interact",
+        "delaySeconds": 0,
+        "speaker": "Pip the Perpetual",
+        "text": "Ha! Caught it clean without smudging the silver! Come back when you learn to drop things on purpose—that's the real trick, you know.",
+        "sfx": "pickup",
+        "cameraPulse": 0.16,
+        "convictionAxis": "empathy",
+        "moonsReward": 17
+      },
+      {
+        "id": "BEAT_JC1_SOLVED",
+        "trigger": "on_puzzle_solved",
+        "delaySeconds": 0.5,
+        "speaker": "Pip the Perpetual",
+        "text": "Three glyphs sung true and thirty heartbeats held! The court door opens to the Servants' Hall—bow on your way out, Shadowhand!",
+        "sfx": "chime",
+        "cameraPulse": 0.15
+      }
+    ],
+    "storyInteraction": {
+      "prompt": "Spin Pip's Nine-Orb Balancing Plinth",
+      "title": "The Art of Dropping",
+      "inspectText": "Three glass spheres engraved with Sun, Moon, and Star orbit a gilded jester's finial; one orb has a tiny crack that rings sweetest of all.",
+      "choiceA": {
+        "label": "Catch the cracked orb gently and invite Pip to take a bow and rest",
+        "outcomeText": "Pip blinks behind his painted smile—for three quiet seconds, he lets his hands fall empty at his sides.",
+        "conviction": "empathy",
+        "moons": 16
+      },
+      "choiceB": {
+        "label": "Palm a fourth orb into the spin to out-juggle the court itself",
+        "outcomeText": "Pip howls with delighted fury and tosses you a handful of silver moons for the audacity.",
+        "conviction": "solipsism",
+        "moons": 19
+      }
+    }
+  }
+]

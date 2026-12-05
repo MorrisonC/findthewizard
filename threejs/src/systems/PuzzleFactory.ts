@@ -36,13 +36,16 @@ const PUZZLE_PROPS = [
   '/assets/models/props/barracks_bunk.glb',
   '/assets/models/props/bazaar_stele.glb',
   '/assets/models/props/garden_water_sluice.glb',
+  '/assets/models/props/gravity_lever.glb',
   '/assets/models/props/harmonic_pullrope.glb',
   '/assets/models/props/heart_of_mirrors_prop.glb',
   '/assets/models/props/heraldic_shield_mount.glb',
   '/assets/models/props/iron_maiden.glb',
+  '/assets/models/props/jester_plinth.glb',
   '/assets/models/props/market_astro_dial.glb',
   '/assets/models/props/market_scales.glb',
   '/assets/models/props/merchant_safe.glb',
+  '/assets/models/props/orrery_armillary.glb',
   '/assets/models/props/panopticon_beacon.glb',
   '/assets/models/props/portcullis_gears.glb',
   '/assets/models/props/prison_lever_bank.glb',
@@ -55,6 +58,7 @@ const PUZZLE_PROPS = [
   '/assets/models/props/torture_rack.glb',
   '/assets/models/props/training_dummy.glb',
   '/assets/models/props/treasury_dial_vault.glb',
+  '/assets/models/props/waystone_runic.glb',
   '/assets/models/props/whispering_lattice.glb',
 ];
 
@@ -91,6 +95,10 @@ const EXPLICIT_PUZZLE_MODELS: Record<string, string> = {
   p28: '/assets/models/aeolian_belfry.glb',
   p29: '/assets/models/props/acoustic_crystal.glb',
   p30: '/assets/models/props/siphon_valve_wheel.glb',
+  puzow9orrery: '/assets/models/props/orrery_armillary.glb',
+  puzjc1glyphs: '/assets/models/props/jester_plinth.glb',
+  puzmz1waystones: '/assets/models/props/waystone_runic.glb',
+  puzrc9gravity: '/assets/models/props/gravity_lever.glb',
 };
 
 const PUZZLE_REQUIRED_ITEMS: Record<string, string> = {
@@ -104,6 +112,7 @@ const PUZZLE_REQUIRED_ITEMS: Record<string, string> = {
   p28: 'ITEM_ECHO_BELL',
   p29: 'ITEM_ECHO_BELL',
   p30: 'ITEM_UNDERCITY_VALVE_HANDLE',
+  puzrc9gravity: 'ITEM_IRON_NAIL',
 };
 
 function toVector3(position: PuzzlePosition): THREE.Vector3 {
@@ -178,6 +187,15 @@ export class PuzzleFactory {
     const group = new THREE.Group();
     group.add(model);
     group.position.copy(pos);
+
+    // Authoring pivots vary: snap the loaded model's lowest vertex to pos.y
+    // when its bounding box is finite so puzzle props never hover or sink.
+    group.updateMatrixWorld(true);
+    const authoredBox = new THREE.Box3().setFromObject(model);
+    if (!authoredBox.isEmpty() && Number.isFinite(authoredBox.min.y)) {
+      model.position.y += pos.y - authoredBox.min.y;
+      group.updateMatrixWorld(true);
+    }
 
     const interactionRadius = 1.6;
     const requiredItem = PUZZLE_REQUIRED_ITEMS[norm];

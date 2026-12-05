@@ -179,7 +179,7 @@
     /* Toast Banner */
     .hud-toast {
       position: absolute;
-      top: 110px;
+      top: 174px;
       left: 50%;
       transform: translateX(-50%) translateY(-20px);
       background: rgba(15, 23, 42, 0.95);
@@ -203,10 +203,167 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    /* Story Chronicle Banner (non-blocking real-time story beats — lower center clear of top cards & toast) */
+    .hud-story-beat {
+      position: fixed;
+      bottom: 152px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      width: min(580px, 76vw);
+      background: rgba(12, 18, 34, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.75), 0 0 18px rgba(212, 175, 55, 0.18);
+      border-radius: 10px;
+      padding: 10px 16px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      z-index: 94;
+    }
+    .hud-story-beat.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .story-beat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+    .story-beat-speaker {
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      color: #d4af37;
+      text-transform: uppercase;
+    }
+    .story-beat-progress {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      color: #94a3b8;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+    .story-beat-text {
+      font-size: 13px;
+      line-height: 1.48;
+      color: #f1f5f9;
+      font-style: italic;
+    }
+    /* Story Focal Centerpiece Modal */
+    .story-focal-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(560px, 92vw);
+      background: rgba(10, 15, 29, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.6);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.88), 0 0 28px rgba(212, 175, 55, 0.2);
+      border-radius: 12px;
+      padding: 22px 24px;
+      color: #e2e8f0;
+      z-index: 260;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .story-focal-modal.open {
+      display: flex;
+    }
+    .story-focal-tag {
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #f59e0b;
+      font-weight: 700;
+    }
+    .story-focal-title {
+      font-family: 'Cinzel', serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #d4af37;
+      letter-spacing: 0.8px;
+    }
+    .story-focal-purpose {
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.45;
+      border-left: 2px solid rgba(212, 175, 55, 0.45);
+      padding-left: 10px;
+    }
+    .story-focal-inspect {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #f1f5f9;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .story-focal-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 4px;
+    }
+    .story-choice-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .story-choice-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: rgba(212, 175, 55, 0.85);
+      transform: translateY(-1px);
+    }
+    .story-choice-meta {
+      font-size: 11px;
+      color: #fbbf24;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .story-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+    .story-leave-btn {
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .story-leave-btn:hover {
+      border-color: rgba(212, 175, 55, 0.6);
+      color: #f8fafc;
+    }
     /* Interaction Prompt */
     .hud-interact {
       position: absolute;
-      bottom: 80px;
+      bottom: 104px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(15, 23, 42, 0.9);
@@ -238,6 +395,55 @@
       font-size: 12px;
       font-weight: 700;
       box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    }
+    .hud-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      background: radial-gradient(circle at 50% 48%, rgba(9, 13, 22, 0) 56%, rgba(5, 8, 16, 0.46) 100%);
+    }
+    .scene-transition-curtain {
+      position: fixed;
+      inset: 0;
+      background: #060913;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 420;
+      transition: opacity 0.22s ease;
+    }
+    .hud-zone-banner {
+      position: fixed;
+      top: 108px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: linear-gradient(180deg, rgba(10, 15, 29, 0.92), rgba(15, 23, 42, 0.88));
+      border: 1px solid rgba(212, 175, 55, 0.52);
+      border-radius: 10px;
+      padding: 8px 22px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 120;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .hud-zone-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .hud-zone-banner-chapter {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .hud-zone-banner-title {
+      font-family: 'Cinzel', serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #f3e3b3;
+      letter-spacing: 1px;
     }
     /* Floating Damage Popups */
     .damage-popup {
@@ -519,14 +725,33 @@
       letter-spacing: 1px;
     }
     .inv-close-btn {
-      background: transparent;
-      border: none;
-      color: #94a3b8;
-      font-size: 22px;
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      border-radius: 6px;
+      color: #e2e8f0;
+      font-size: 20px;
+      font-weight: 700;
       cursor: pointer;
       line-height: 1;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
-    .inv-close-btn:hover { color: #f8fafc; }
+    .inv-close-btn:hover {
+      background: rgba(212, 175, 55, 0.22);
+      border-color: #fbbf24;
+      color: #ffffff;
+    }
+    .modal-corner-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 10;
+    }
     .inv-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
@@ -1088,7 +1313,7 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 760px;
+      width: 820px;
       max-width: 95vw;
       max-height: 88vh;
       background: radial-gradient(circle at top, #1c1917 0%, #0c0a09 100%);
@@ -1101,6 +1326,237 @@
       font-family: 'Cinzel', serif;
       color: #f8fafc;
       overflow-y: auto;
+    }
+    /* Tutorial Prologue Card */
+    .tutorial-step-card {
+      position: fixed;
+      left: 20px;
+      top: 168px;
+      width: 292px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.94), rgba(9, 13, 22, 0.96));
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 16px rgba(212, 175, 55, 0.16);
+      z-index: 35;
+      pointer-events: auto;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tutorial-step-card.visible {
+      display: flex;
+    }
+    .tutorial-step-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .tutorial-step-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #f59e0b;
+    }
+    .tutorial-skip-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: #cbd5e1;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 10px;
+      cursor: pointer;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .tutorial-skip-btn:hover {
+      border-color: #d4af37;
+      color: #fef08a;
+    }
+    .tutorial-step-title {
+      font-family: 'Cinzel', serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fef08a;
+    }
+    .tutorial-step-instruction {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #cbd5e1;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    body.tutorial-active .autobattler-panel {
+      top: 298px;
+    }
+    body.tutorial-active .autoplay-toggle {
+      top: 426px;
+    }
+    .controls-toggle-btn {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: #d4af37;
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      pointer-events: auto;
+      font-family: monospace;
+    }
+    .controls-toggle-btn:hover {
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+    .controls-toggle-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    /* Top-right XP Bar & Level-Up Badge */
+    .hud-xp-bar {
+      width: 100%;
+      height: 4px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+    }
+    .hud-xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b45309, #fbbf24, #fef08a);
+      transition: width 0.25s ease;
+    }
+    @keyframes levelPulse {
+      0%, 100% { box-shadow: 0 0 4px rgba(251, 191, 36, 0.4); }
+      50% { box-shadow: 0 0 12px rgba(251, 191, 36, 0.95); }
+    }
+    .hud-levelup-badge {
+      display: none;
+      margin-top: 5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      color: #09090b;
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      animation: levelPulse 1.4s ease-in-out infinite;
+    }
+    .hud-levelup-badge.visible {
+      display: inline-block;
+    }
+    /* Upgraded Character Folio Interactive Controls */
+    .folio-xp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    .stat-plus-btn {
+      background: rgba(212, 175, 55, 0.18);
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      color: #fde047;
+      border-radius: 4px;
+      width: 22px;
+      height: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1;
+      margin-left: 8px;
+    }
+    .stat-plus-btn:hover:not(:disabled) {
+      background: rgba(212, 175, 55, 0.4);
+    }
+    .stat-plus-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+    .talent-branches-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .talent-branch-col {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(71, 85, 105, 0.5);
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .talent-branch-head {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #f59e0b;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+      padding-bottom: 4px;
+    }
+    .talent-node-card {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(71, 85, 105, 0.6);
+      border-radius: 5px;
+      padding: 6px;
+      font-family: 'Inter', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .talent-node-card.unlocked {
+      border-color: #fbbf24;
+      background: rgba(212, 175, 55, 0.14);
+      box-shadow: 0 0 10px rgba(212, 175, 55, 0.2);
+    }
+    .talent-node-name {
+      font-family: 'Cinzel', serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .talent-node-effect {
+      font-size: 10px;
+      color: #38bdf8;
+    }
+    .talent-unlock-btn, .gear-equip-btn {
+      margin-top: 2px;
+      padding: 3px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      background: rgba(2, 132, 199, 0.25);
+      color: #e0f2fe;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .talent-unlock-btn:disabled, .gear-equip-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .gear-slot-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(71, 85, 105, 0.45);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+    .gear-slot-row.equipped {
+      border-color: rgba(212, 175, 55, 0.7);
+      background: rgba(212, 175, 55, 0.1);
     }
     .char-header {
       display: flex;
@@ -1468,7 +1924,31 @@
   </div>
 
   <div id="hud-toast" class="hud-toast"></div>
-  <div id="hud-autosave" style="position:fixed;bottom:16px;right:16px;background:rgba(15,23,42,0.85);border:1px solid rgba(16,185,129,0.4);border-radius:6px;padding:4px 10px;font-size:11px;color:#10b981;font-family:'Cinzel',serif;letter-spacing:1px;opacity:0;transition:opacity 0.3s ease;pointer-events:none;z-index:60;">Saved</div>
+  <div id="hud-story-beat" class="hud-story-beat" aria-live="polite">
+    <div class="story-beat-head">
+      <span id="story-beat-speaker" class="story-beat-speaker">Chronicle</span>
+      <span id="story-beat-progress" class="story-beat-progress">Chronicle 0/55</span>
+    </div>
+    <div id="story-beat-text" class="story-beat-text"></div>
+  </div>
+  <div id="story-focal-modal" class="story-focal-modal" role="dialog" aria-modal="true" aria-labelledby="story-focal-title">
+    <button class="inv-close-btn modal-corner-close" id="story-focal-close-x" type="button" aria-label="Close chronicle">&times;</button>
+    <div id="story-focal-tag" class="story-focal-tag">Chronicle Centerpiece</div>
+    <div id="story-focal-title" class="story-focal-title">Story Focal Prop</div>
+    <div id="story-focal-purpose" class="story-focal-purpose"></div>
+    <div id="story-focal-inspect" class="story-focal-inspect"></div>
+    <div id="story-focal-choices" class="story-focal-choices"></div>
+    <div class="story-modal-footer">
+      <button id="story-modal-close" class="story-leave-btn" type="button">[Esc] Leave</button>
+    </div>
+  </div>
+  <div id="hud-vignette" class="hud-vignette"></div>
+  <div id="scene-transition-curtain" class="scene-transition-curtain"></div>
+  <div id="hud-zone-banner" class="hud-zone-banner" aria-live="polite">
+    <div id="hud-zone-banner-chapter" class="hud-zone-banner-chapter">Outer Citadel</div>
+    <div id="hud-zone-banner-title" class="hud-zone-banner-title">The Sunken Courtyard</div>
+  </div>
+  <div id="hud-autosave" style="position:fixed;bottom:102px;right:16px;background:rgba(15,23,42,0.85);border:1px solid rgba(16,185,129,0.4);border-radius:6px;padding:4px 10px;font-size:11px;color:#10b981;font-family:'Cinzel',serif;letter-spacing:1px;opacity:0;transition:opacity 0.3s ease;pointer-events:none;z-index:60;">Saved</div>
   <div id="hud-combo" style="position:fixed;top:50%;right:24px;transform:translateY(-50%);background:rgba(15,23,42,0.85);border:1px solid rgba(245,158,11,0.4);border-radius:8px;padding:8px 14px;font-family:'Cinzel',serif;color:#f59e0b;font-size:14px;font-weight:700;letter-spacing:1px;opacity:0;transition:opacity 0.2s ease;pointer-events:none;z-index:60;">
     <div>Combo x1</div>
     <div style="height:3px;background:rgba(245,158,11,0.3);border-radius:2px;margin-top:4px;overflow:hidden;"><div id="hud-combo-timer" style="height:100%;width:100%;background:#f59e0b;transition:width 0.1s linear;"></div></div>
@@ -1481,8 +1961,11 @@
   <!-- Dialogue Modal -->
   <div id="hud-dialogue-modal" class="dialogue-modal">
     <div class="dialogue-header">
-      <div class="dialogue-speaker" id="dialogue-speaker">Speaker</div>
-      <div class="dialogue-title" id="dialogue-title">Title</div>
+      <div>
+        <div class="dialogue-speaker" id="dialogue-speaker">Speaker</div>
+        <div class="dialogue-title" id="dialogue-title">Title</div>
+      </div>
+      <button class="inv-close-btn" id="dialogue-close-btn" type="button" aria-label="Close dialogue">&times;</button>
     </div>
     <div class="dialogue-text" id="dialogue-text">Dialogue text goes here...</div>
     <div class="dialogue-choices" id="dialogue-choices"></div>
@@ -1508,10 +1991,11 @@
       <button class="inv-close-btn" id="quest-close-btn">&times;</button>
     </div>
     <div class="quest-entry-card">
-      <div class="quest-entry-tag">Active Contract (Q0)</div>
-      <div class="quest-entry-title">The Commission — Infiltrate the Keep</div>
+      <div id="quest-chains-container" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;"></div>
+      <div class="quest-entry-tag">Citadel Expedition Checklist</div>
+      <div class="quest-entry-title">The Commission — Veilkeep Milestones</div>
       <div class="quest-entry-desc">
-        Contracted by Guildmaster Sable. Breach the outer citadel, ground any phantasmal sentries with cold iron, and reach the high halls without raising alarm.
+        Contracted by Guildmaster Sable. Breach the outer citadel, ground phantasmal sentries with cold iron, and reach the high halls.
       </div>
       <div class="quest-objectives-list" id="quest-objectives-list"></div>
     </div>
@@ -1537,6 +2021,10 @@
         <span>Gothic Ambient Music</span>
         <input type="range" id="vol-music" min="0" max="100" value="80">
       </div>
+      <div class="setting-row">
+        <span>WASD Movement</span>
+        <button class="pause-btn" id="btn-toggle-control-style" type="button" style="padding: 6px 12px; font-size: 12px;">Cardinal (Skyrim)</button>
+      </div>
       <div class="pause-actions">
         <button class="pause-btn primary" id="btn-resume">Resume Expedition</button>
         <button class="pause-btn" id="btn-restart-cp">Load Last Checkpoint</button>
@@ -1549,7 +2037,7 @@
     <div class="map-header">
       <div class="map-title-wrap">
         <div class="map-title">🧭 Cartography of Veilkeep</div>
-        <div class="map-discovery-badge" id="map-discovery-badge">1 / 10 Explored</div>
+        <div class="map-discovery-badge" id="map-discovery-badge">1 / 55 Explored</div>
       </div>
       <button class="inv-close-btn" id="map-close-btn">&times;</button>
     </div>
@@ -1589,48 +2077,69 @@
     <div class="char-header">
       <div class="char-title-wrap">
         <div class="char-title">📜 Journeyman's Folio</div>
-        <div class="char-badge">Kaelen Vance &bull; Illusionist Lv. 4</div>
+        <div class="char-badge" id="char-modal-badge">Kaelen Vance &bull; Shadowhand Lv. 1</div>
       </div>
       <button class="inv-close-btn" id="char-close-btn">&times;</button>
     </div>
     <div class="char-grid-layout">
-      <!-- Left Column: Core Attributes & Resonance -->
+      <!-- Left Column: Progression, Attributes & Shadowhand Talents -->
       <div class="char-col">
         <div class="char-panel">
-          <div class="char-panel-title">⚔️ Core Attributes & Prowess</div>
-          <div class="stat-row">
-            <span>Strength (Brute Force & Stagger)</span>
-            <span class="stat-val" id="stat-str">14 (+2)</span>
+          <div class="char-panel-title">⚔️ Attributes & Leveling</div>
+          <div class="folio-xp-row">
+            <span id="char-xp-text">Lv. 1 &bull; XP 0 / 100</span>
+            <span id="char-points-summary" style="color:#fbbf24;font-weight:700;">Attr: 0 &bull; Talents: 0</span>
           </div>
-          <div class="stat-row">
-            <span>Dexterity (Harmonic Parry & Evade)</span>
-            <span class="stat-val" id="stat-dex">16 (+3)</span>
+          <div class="hud-xp-bar" style="margin-bottom:10px;"><div class="hud-xp-fill" id="char-xp-fill"></div></div>
+          <div id="char-attributes-list">
+            <div class="stat-row">
+              <span>STR (Melee Damage)</span>
+              <span><span class="stat-val" id="stat-str">10</span><button class="stat-plus-btn" data-stat="STR" type="button">+</button></span>
+            </div>
+            <div class="stat-row">
+              <span>AGI (Sneak & Evade)</span>
+              <span><span class="stat-val" id="stat-agi">10</span><button class="stat-plus-btn" data-stat="AGI" type="button">+</button></span>
+            </div>
+            <div class="stat-row">
+              <span>VIT (Max HP +8/pt)</span>
+              <span><span class="stat-val" id="stat-vit">10</span><button class="stat-plus-btn" data-stat="VIT" type="button">+</button></span>
+            </div>
+            <div class="stat-row">
+              <span>INT (Truth Lens & Focus)</span>
+              <span><span class="stat-val" id="stat-int">10</span><button class="stat-plus-btn" data-stat="INT" type="button">+</button></span>
+            </div>
+            <div class="stat-row">
+              <span>CHA (Moon Bounties)</span>
+              <span><span class="stat-val" id="stat-cha">10</span><button class="stat-plus-btn" data-stat="CHA" type="button">+</button></span>
+            </div>
+            <div class="stat-row">
+              <span>LCK (Crit Chance)</span>
+              <span><span class="stat-val" id="stat-lck">10</span><button class="stat-plus-btn" data-stat="LCK" type="button">+</button></span>
+            </div>
           </div>
-          <div class="stat-row">
-            <span>Intelligence (Illusion Pierce & Focus)</span>
-            <span class="stat-val" id="stat-int">18 (+4)</span>
-          </div>
-          <div class="stat-row">
-            <span>Harmonic Parry Window</span>
-            <span class="stat-val" style="color:#10b981;">0.35s (Maestro)</span>
-          </div>
-          <div class="stat-row">
-            <span>Starlight Dash Evasion</span>
-            <span class="stat-val" style="color:#a855f7;">0.40s I-Frames</span>
-          </div>
+        </div>
+
+        <div class="char-panel">
+          <div class="char-panel-title">🌑 Shadowhand Talent Tree</div>
+          <div id="char-talents-container" class="talent-branches-grid"></div>
         </div>
 
         <div class="char-panel">
           <div class="char-panel-title">💎 Cynthia Soul Resonance</div>
           <div style="font-size: 11px; color: #cbd5e1; line-height: 1.5; font-style: italic;">
             Resonance Tier: <span id="cynthia-resonance-tier" style="color: #ec4899; font-weight: 700;">Tier II &bull; Harmonic Reverberation</span><br>
-            Cynthia's fragmented spirit harmonizes with Kaelen's Truth Lens, revealing invisible mirror pathways and ethereal traps across the citadel.
+            Cynthia's fragmented spirit harmonizes with Kaelen's Truth Lens, revealing invisible mirror pathways and hidden caches across the citadel.
           </div>
         </div>
       </div>
 
-      <!-- Right Column: Equipped Relics & Lore Inspector -->
+      <!-- Right Column: Equipped Gear, Relics & Lore Inspector -->
       <div class="char-col">
+        <div class="char-panel">
+          <div class="char-panel-title">🛡️ Equipped Gear & Armory</div>
+          <div id="char-gear-container"></div>
+        </div>
+
         <div class="char-panel">
           <div class="char-panel-title">🔮 Active Relics Grid</div>
           <div class="relic-slots-grid" id="relic-slots-grid">
@@ -1680,6 +2189,7 @@
 
   <!-- Ending Epilogue Modal -->
   <div id="hud-ending-modal" class="ending-modal">
+    <button class="inv-close-btn modal-corner-close" id="ending-close-btn" type="button" aria-label="Close ending summary">&times;</button>
     <div class="ending-title">THE MIRROR SHATTERS — THE FOUR TESTAMENTS</div>
     <div class="ending-subtitle">Archillusionist Vaelor lies vanquished at the foot of the Starlight Throne. Cynthia's Glass Heart hangs suspended in silence.</div>
     
@@ -1705,7 +2215,7 @@
     <div class="ending-epilogue-scroll" id="ending-epilogue-scroll"></div>
 
     <div style="display: flex; justify-content: center; margin-top: 18px;">
-      <button class="inv-close-btn" id="ending-close-btn" style="position: static; font-size: 13px; padding: 8px 18px; border-radius: 8px; border: 1px solid rgba(212, 175, 55, 0.5); background: rgba(30, 41, 59, 0.85); color: #d4af37; cursor: pointer; font-family: 'Cinzel', serif; letter-spacing: 1px;">Close Epilogue</button>
+      <button class="inv-close-btn" id="ending-close-footer-btn" type="button" style="position: static; width: auto; height: auto; font-size: 13px; padding: 8px 18px; border-radius: 8px; border: 1px solid rgba(212, 175, 55, 0.5); background: rgba(30, 41, 59, 0.85); color: #d4af37; cursor: pointer; font-family: 'Cinzel', serif; letter-spacing: 1px;">Close Epilogue</button>
     </div>
   </div>
 
@@ -1739,21 +2249,32 @@
         <div class="hud-card hud-char-card" id="hud-char-card" style="cursor: pointer; pointer-events: auto; text-align: right;">
           <div class="quest-tag">Folio [Click]</div>
           <div class="quest-title" style="font-size: 13px;">📜 Character & Relics</div>
-          <div class="hud-subtitle">Kaelen (Lv. 4)</div>
+          <div class="hud-subtitle"><span id="hud-player-level">Kaelen (Lv. 1)</span></div>
+          <div id="hud-xp-bar" class="hud-xp-bar"><div id="hud-xp-fill" class="hud-xp-fill"></div></div>
+          <div id="hud-levelup-badge" class="hud-levelup-badge">+Points</div>
         </div>
 
         <div class="hud-card hud-map-card" id="hud-map-card" style="cursor: pointer; pointer-events: auto; text-align: right;">
           <div class="quest-tag">Expedition Map [M]</div>
           <div class="quest-title" style="font-size: 13px;">🧭 Citadel Chart</div>
-          <div class="hud-subtitle" id="hud-map-subtitle">1 / 10 Explored</div>
+          <div class="hud-subtitle" id="hud-map-subtitle">1 / 55 Explored</div>
         </div>
 
         <div class="hud-card hud-quest" id="hud-quest-card" style="cursor: pointer; pointer-events: auto;">
           <div class="quest-tag">Active Contract [J]</div>
           <div class="quest-title" id="hud-active-quest">Q0 — The Commission</div>
-          <div class="hud-subtitle">Objective: Infiltrate south ramparts</div>
+          <div class="hud-subtitle" id="hud-active-quest-sub">Objective: Infiltrate south ramparts</div>
         </div>
       </div>
+    </div>
+
+    <div id="hud-tutorial-step" class="tutorial-step-card" aria-live="polite">
+      <div class="tutorial-step-head">
+        <span id="tutorial-step-badge" class="tutorial-step-badge">Prologue 1/6</span>
+        <button id="tutorial-skip-btn" class="tutorial-skip-btn" type="button">Skip Tutorial</button>
+      </div>
+      <div id="tutorial-step-title" class="tutorial-step-title">The Starlight Contract</div>
+      <div id="tutorial-step-instruction" class="tutorial-step-instruction">Speak to Guildmaster Sable's Starlight Raven to accept the Shadowhand contract (Q0).</div>
     </div>
 
     <div class="autobattler-panel" id="hud-autobattler">
@@ -1761,7 +2282,7 @@
         <span class="autobattler-title">⚙ Auto-Battler</span>
         <span class="autobattler-state" id="auto-state-label">OFFLINE</span>
       </div>
-      <div class="autobattler-scene" id="auto-scene-label">S00 · 1/50</div>
+      <div class="autobattler-scene" id="auto-scene-label">S00 · 1/55</div>
       <div class="autobattler-bar"><div class="autobattler-bar-fill" id="auto-bar-fill"></div></div>
       <div class="autobattler-task" id="auto-task-label">Press P to engage the automaton.</div>
     </div>
@@ -1769,26 +2290,29 @@
     <button class="autoplay-toggle" id="autoplay-toggle" type="button" title="Play the game hands-free">🤖 Autoplay</button>
 
     <div class="hud-bottom">
-      <div class="controls-hint">
-        <span>Move <kbd>WASD</kbd></span>
-        <span>Look <kbd>Mouse</kbd></span>
-        <span>Sprint <kbd>Shift</kbd></span>
-        <span>Sneak <kbd>Ctrl</kbd></span>
-        <span>Attack <kbd>Space</kbd></span>
-        <span>Parry <kbd>X</kbd></span>
-        <span>Weapon <kbd>T</kbd></span>
-        <span>Decoy <kbd>G</kbd></span>
-        <span>Dash <kbd>C</kbd></span>
-        <span>Rewind <kbd>B</kbd> (RS)</span>
-        <span>Dart <kbd>V</kbd></span>
-        <span>View <kbd>Z</kbd></span>
-        <span>Truth Lens <kbd>Q</kbd></span>
-        <span>Echo Bell <kbd>F</kbd></span>
-        <span>Satchel <kbd>I</kbd></span>
-        <span>Journal <kbd>J</kbd></span>
-        <span>Map <kbd>M</kbd></span>
+      <div class="controls-hint" id="controls-hint">
+        <span data-ctrl-group="move">Move <kbd>WASD</kbd></span>
+        <span data-ctrl-group="look">Look <kbd>Mouse</kbd></span>
+        <span data-ctrl-group="interact">Interact <kbd>E</kbd></span>
+        <span data-ctrl-group="move">Sprint <kbd>Shift</kbd></span>
+        <span data-ctrl-group="sneak">Sneak <kbd>Ctrl</kbd></span>
+        <span data-ctrl-group="attack">Attack <kbd>Space</kbd></span>
+        <span data-ctrl-group="parry">Parry <kbd>X</kbd></span>
+        <span data-ctrl-group="combat">Weapon <kbd>T</kbd></span>
+        <span data-ctrl-group="combat">Decoy <kbd>G</kbd></span>
+        <span data-ctrl-group="dash">Dash <kbd>C</kbd></span>
+        <span data-ctrl-group="relics">Rewind <kbd>B</kbd> (RS)</span>
+        <span data-ctrl-group="combat">Dart <kbd>V</kbd></span>
+        <span data-ctrl-group="look">View <kbd>Z</kbd></span>
+        <span data-ctrl-group="truth_lens">Truth Lens <kbd>Q</kbd></span>
+        <span data-ctrl-group="echo_bell">Echo Bell <kbd>F</kbd></span>
+        <span data-ctrl-group="inventory">Satchel <kbd>I</kbd></span>
+        <span data-ctrl-group="tonic">Tonic <kbd>H</kbd></span>
+        <span data-ctrl-group="journal">Journal <kbd>J</kbd></span>
+        <span data-ctrl-group="map">Map <kbd>M</kbd></span>
         <span>Auto-Battler <kbd>P</kbd></span>
         <span>Menu <kbd>Esc</kbd></span>
+        <button id="controls-toggle-all" class="controls-toggle-btn" type="button" title="Toggle all controls">[?]</button>
       </div>
       <div class="hud-card" style="font-size: 12px; color: #d4af37">
         Soft Clock: <b>21:45</b> (Night)

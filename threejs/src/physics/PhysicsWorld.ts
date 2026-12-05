@@ -111,6 +111,27 @@ export class RapierPhysics {
     return { x: t.x, y: t.y, z: t.z };
   }
 
+  /**
+   * True when a point sits inside a static box (horizontal footprint expanded
+   * by the capsule radius, vertical overlap expanded by the capsule height).
+   * Used to reject checkpoint spawns that would restore the player inside
+   * geometry - Rapier's kinematic capsule does not depenetrate on its own.
+   */
+  isInsideStatic(x: number, y: number, z: number, radius = 0.32): boolean {
+    // `y` is the capsule's feet height; the body spans feet..feet+1.7 m.
+    const feet = y;
+    const head = y + 1.7;
+    for (const box of this.staticBoxes) {
+      const boxBottom = box.y - box.hy;
+      const boxTop = box.y + box.hy;
+      // Ignore boxes entirely below the feet (floor slabs) or above the head.
+      if (boxTop <= feet + 0.05) continue;
+      if (boxBottom >= head) continue;
+      if (Math.abs(x - box.x) <= box.hx + radius && Math.abs(z - box.z) <= box.hz + radius) return true;
+    }
+    return false;
+  }
+
   teleportPlayer(spawn: Vec3): void {
     this.playerBody.setTranslation(spawn, true);
   }

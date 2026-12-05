@@ -42,7 +42,7 @@ export class GameEngine {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.18;
 
     this.onUpdateCallback = config.onUpdate;
     this.onRenderCallback = config.onRender;
@@ -52,36 +52,38 @@ export class GameEngine {
   }
 
   private setupLighting(): void {
-    // Edward Hopper cinematic lighting: cool navy ambient + warm directional key light.
+    // Edward Hopper cinematic lighting: cool twilight ambient + warm directional key light.
     // The key stays warm but only lightly saturated — a lemon-yellow key turned every
     // stone surface olive-green against the blue night backdrop.
-    const ambientLight = new THREE.AmbientLight(new THREE.Color('#243247'), 0.75);
+    const ambientLight = new THREE.AmbientLight(new THREE.Color('#283752'), 0.82);
     this.scene.add(ambientLight);
 
     // Sky/ground bounce: vertical stonework otherwise reads as black slabs
     // under a single high key light, especially the north and west walls.
-    const bounce = new THREE.HemisphereLight(new THREE.Color('#7d8fb3'), new THREE.Color('#231a12'), 0.55);
+    const bounce = new THREE.HemisphereLight(new THREE.Color('#8aa0c7'), new THREE.Color('#2c2017'), 0.62);
     this.scene.add(bounce);
 
-    const keyLight = new THREE.DirectionalLight(new THREE.Color('#f3e3c3'), 1.55);
+    const keyLight = new THREE.DirectionalLight(new THREE.Color('#f5e4c6'), 1.62);
     keyLight.position.set(32, 48, 36);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.mapSize.width = 1536;
+    keyLight.shadow.mapSize.height = 1536;
     keyLight.shadow.camera.near = 0.5;
     keyLight.shadow.camera.far = 160;
-    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.bias = -0.00035;
+    keyLight.shadow.normalBias = 0.02;
 
-    const d = 48;
+    const d = 34;
     keyLight.shadow.camera.left = -d;
     keyLight.shadow.camera.right = d;
     keyLight.shadow.camera.top = d;
     keyLight.shadow.camera.bottom = -d;
 
+    keyLight.shadow.camera.updateProjectionMatrix();
     this.scene.add(keyLight);
 
-    // Subtle blue rim light from opposite angle
-    const rimLight = new THREE.DirectionalLight(new THREE.Color('#4f9dd4'), 0.55);
+    // Cool moonlight rim light from opposite angle for three-point relief
+    const rimLight = new THREE.DirectionalLight(new THREE.Color('#5faee3'), 0.62);
     rimLight.position.set(-28, 20, -28);
     this.scene.add(rimLight);
   }

@@ -16,6 +16,12 @@ export class QualityManager {
   private last = performance.now();
   private fps = 60;
   private readonly element: HTMLDivElement;
+  /** Consecutive one-second samples below the downgrade threshold. */
+  private lowStreak = 0;
+  /** Consecutive one-second samples above the upgrade threshold. */
+  private highStreak = 0;
+  /** Wall-clock time until which a manual tier choice is respected. */
+  private manualUntil = 0;
 
   constructor(private renderer: THREE.WebGLRenderer) {
     this.element = document.createElement('div');
@@ -26,6 +32,7 @@ export class QualityManager {
 
   cycle(): void {
     this.tier = this.tier === 'low' ? 'medium' : this.tier === 'medium' ? 'high' : 'low';
+    this.manualUntil = performance.now() + 20_000;
     this.apply();
   }
 
@@ -46,6 +53,40 @@ export class QualityManager {
       this.frames = 0;
       this.elapsed = 0;
       this.updateLabel();
+      this.adapt(now);
+    }
+  }
+
+  /**
+   * Automatic quality fallback. Two consecutive seconds below 40 FPS step the
+   * tier down (high -> medium -> low), dropping DPR and disabling shadows so a
+   * weak GPU or a backgrounded tab recovers frame time instead of stuttering.
+   * Ten consecutive seconds above 57 FPS step the tier back up, so a transient
+   * spike doesn't permanently degrade a capable device. A manual `cycle()`
+   * grants 20 s of immunity so the player's choice sticks.
+   */
+  private adapt(now: number): void {
+    if (now < this.manualUntil) return;
+    if (this.fps < 40) {
+      this.lowStreak++;
+      this.highStreak = 0;
+    } else if (this.fps > 57) {
+      this.highStreak++;
+      this.lowStreak = 0;
+    } else {
+      this.lowStreak = 0;
+      this.highStreak = 0;
+    }
+    if (this.lowStreak >= 2 && this.tier !== 'low') {
+      this.lowStreak = 0;
+      this.tier = this.tier === 'high' ? 'medium' : 'low';
+      this.apply();
+      return;
+    }
+    if (this.highStreak >= 10 && this.tier !== 'high') {
+      this.highStreak = 0;
+      this.tier = this.tier === 'low' ? 'medium' : 'high';
+      this.apply();
     }
   }
 

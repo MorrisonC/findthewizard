@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "title": "VEILKEEP: The Illusionist's Fortress \u2014 Canonical World Manifest v2.0",
-  "canonicalScaleMetersPerUnit": 1.0,
+  "title": "VEILKEEP: The Illusionist's Fortress — Canonical World Manifest v2.0",
+  "canonicalScaleMetersPerUnit": 1,
   "camera": {
     "projection": "orthographic_isometric",
     "pitchDegrees": 35.264,
-    "yawDegrees": 45.0
+    "yawDegrees": 45
   },
   "chronology": {
     "mortalYear": 1900,
@@ -18,7 +18,7 @@
         "id": "PHASE_1_DUSK",
         "startSec": 0,
         "endSec": 900,
-        "guardAlertMod": 1.0
+        "guardAlertMod": 1
       },
       {
         "id": "PHASE_2_NIGHTFALL_SHIFT_CHANGE",
@@ -184,13 +184,13 @@
       "surfaces": [
         {
           "type": "stone",
-          "noiseMultiplier": 1.0,
-          "traction": 1.0
+          "noiseMultiplier": 1,
+          "traction": 1
         },
         {
           "type": "moss_hedge",
           "noiseMultiplier": 0.35,
-          "traction": 1.0,
+          "traction": 1,
           "stealthBonus": 0.25
         },
         {
@@ -232,6 +232,17 @@
         {
           "id": "S00_TO_OW1",
           "to": "OW1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "S00_TO_WR1",
+          "to": "WR1",
           "spawn": [
             0,
             0.6,
@@ -349,9 +360,40 @@
             0.6,
             0
           ],
-          "requires": [
-            "ITEM_BARRACKS_POSTERN_KEY"
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "OW1_TO_OW9",
+          "to": "OW9",
+          "spawn": [
+            0,
+            0.6,
+            4
           ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "OW1_TO_JC1",
+          "to": "JC1",
+          "spawn": [
+            0,
+            0.6,
+            4
+          ],
+          "requires": [],
+          "oneWay": true
+        },
+        {
+          "id": "OW1_TO_SQ1",
+          "to": "SQ1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
           "oneWay": false
         }
       ]
@@ -399,6 +441,17 @@
           "oneWay": false
         },
         {
+          "id": "GH1_TO_MZ1",
+          "to": "MZ1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
           "id": "GH1_TO_GH2",
           "to": "GH2",
           "spawn": [
@@ -407,7 +460,7 @@
             4
           ],
           "requires": [
-            "ORIN_RESOLVED_OR_FAIL_FORWARD"
+            "ITEM_IRON_NAIL"
           ],
           "oneWay": false
         },
@@ -419,9 +472,18 @@
             0.6,
             0
           ],
-          "requires": [
-            "SKILL_CLIMBING_2"
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "GH1_TO_BT1",
+          "to": "BT1",
+          "spawn": [
+            0,
+            0.6,
+            2
           ],
+          "requires": [],
           "oneWay": false
         }
       ]
@@ -492,22 +554,30 @@
             4
           ],
           "requires": [
-            "PUZ_GH2_MIRROR_LOCK"
+            "PUZZLE_MIRROR_LOCK"
           ],
           "oneWay": false
         },
         {
-          "id": "GH2_TO_SQ1",
-          "to": "SQ1",
+          "id": "GH2_TO_PB1",
+          "to": "PB1",
           "spawn": [
             0,
             0.6,
-            5
+            2
           ],
-          "requires": [
-            "PUZ_GH2_MIRROR_LOCK",
-            "ITEM_GATEHOUSE_KEY"
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "GH2_TO_RG1",
+          "to": "RG1",
+          "spawn": [
+            0,
+            0.6,
+            2
           ],
+          "requires": [],
           "oneWay": false
         }
       ]
@@ -555,17 +625,37 @@
           "oneWay": false
         },
         {
-          "id": "GH3_TO_S00_SHORTCUT",
-          "to": "S00",
+          "id": "GH3_TO_HM1",
+          "to": "HM1",
           "spawn": [
-            5,
+            0,
             0.6,
-            -2
+            2
           ],
-          "requires": [
-            "ABILITY_WALL_LEAP"
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "GH3_TO_VR1",
+          "to": "VR1",
+          "spawn": [
+            0,
+            0.6,
+            2
           ],
-          "oneWay": true
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "GH3_TO_RS1",
+          "to": "RS1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
         }
       ]
     },
@@ -586,7 +676,30 @@
       ],
       "exits": [
         {
+          "id": "B1_TO_OW1",
           "to": "OW1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "B1_TO_TR1",
+          "to": "TR1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "B1_TO_CR1",
+          "to": "CR1",
           "spawn": [
             0,
             0.6,
@@ -614,7 +727,19 @@
       ],
       "exits": [
         {
+          "id": "GH4_TO_GH1",
           "to": "GH1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "GH4_TO_AT1",
+          "to": "AT1",
           "spawn": [
             0,
             0.6,
@@ -642,7 +767,30 @@
       ],
       "exits": [
         {
-          "to": "GH1",
+          "id": "SQ1_TO_OW1",
+          "to": "OW1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "SQ1_TO_U1",
+          "to": "U1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "SQ1_TO_MS3",
+          "to": "MS3",
           "spawn": [
             0,
             0.6,
@@ -670,6 +818,7 @@
       ],
       "exits": [
         {
+          "id": "HM1_TO_GH3",
           "to": "GH3",
           "spawn": [
             0,
@@ -680,6 +829,7 @@
           "oneWay": false
         },
         {
+          "id": "HM1_TO_BQ1",
           "to": "BQ1",
           "spawn": [
             0,
@@ -689,6 +839,17 @@
           "requires": [
             "PUZZLE_TRUE_MIRROR"
           ],
+          "oneWay": false
+        },
+        {
+          "id": "HM1_TO_RC1",
+          "to": "RC1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
           "oneWay": false
         }
       ]
@@ -710,6 +871,7 @@
       ],
       "exits": [
         {
+          "id": "BQ1_TO_HM1",
           "to": "HM1",
           "spawn": [
             0,
@@ -720,6 +882,7 @@
           "oneWay": false
         },
         {
+          "id": "BQ1_TO_AG1",
           "to": "AG1",
           "spawn": [
             0,
@@ -750,6 +913,7 @@
       ],
       "exits": [
         {
+          "id": "AG1_TO_BQ1",
           "to": "BQ1",
           "spawn": [
             0,
@@ -760,6 +924,7 @@
           "oneWay": false
         },
         {
+          "id": "AG1_TO_MH1",
           "to": "MH1",
           "spawn": [
             0,
@@ -790,6 +955,7 @@
       ],
       "exits": [
         {
+          "id": "MH1_TO_AG1",
           "to": "AG1",
           "spawn": [
             0,
@@ -800,6 +966,7 @@
           "oneWay": false
         },
         {
+          "id": "MH1_TO_SAN1",
           "to": "SAN1",
           "spawn": [
             0,
@@ -809,6 +976,17 @@
           "requires": [
             "PUZZLE_HOSPITALITY_GAMBIT"
           ],
+          "oneWay": false
+        },
+        {
+          "id": "MH1_TO_CO1",
+          "to": "CO1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
           "oneWay": false
         }
       ]
@@ -830,6 +1008,7 @@
       ],
       "exits": [
         {
+          "id": "SAN1_TO_MH1",
           "to": "MH1",
           "spawn": [
             0,
@@ -840,6 +1019,7 @@
           "oneWay": false
         },
         {
+          "id": "SAN1_TO_S00",
           "to": "S00",
           "spawn": [
             0,
@@ -849,7 +1029,7 @@
           "requires": [
             "PUZZLE_HOLLOW_GLASS"
           ],
-          "oneWay": false
+          "oneWay": true
         }
       ]
     },
@@ -868,7 +1048,41 @@
         0.6,
         2
       ],
-      "exits": []
+      "exits": [
+        {
+          "id": "RC1_TO_RC9",
+          "to": "RC9",
+          "spawn": [
+            0,
+            0.6,
+            3
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "RC1_TO_HM1",
+          "to": "HM1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "RC1_TO_S00",
+          "to": "S00",
+          "spawn": [
+            0,
+            0.6,
+            3
+          ],
+          "requires": [],
+          "oneWay": true
+        }
+      ]
     },
     {
       "id": "BT1",
@@ -885,7 +1099,30 @@
         0.6,
         2
       ],
-      "exits": []
+      "exits": [
+        {
+          "id": "BT1_TO_GH1",
+          "to": "GH1",
+          "spawn": [
+            0,
+            0.6,
+            4
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
+          "id": "BT1_TO_AL1",
+          "to": "AL1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        }
+      ]
     },
     {
       "id": "CO1",
@@ -915,17 +1152,6 @@
           ],
           "requires": [],
           "oneWay": false
-        },
-        {
-          "id": "CO1_TO_S00",
-          "to": "S00",
-          "spawn": [
-            0,
-            0.6,
-            3
-          ],
-          "requires": [],
-          "oneWay": true
         },
         {
           "id": "CO1_TO_CO3",
@@ -959,7 +1185,8 @@
       ],
       "exits": [
         {
-          "to": "OW1",
+          "id": "U1_TO_SQ1",
+          "to": "SQ1",
           "spawn": [
             0,
             0.6,
@@ -969,6 +1196,7 @@
           "oneWay": false
         },
         {
+          "id": "U1_TO_U2",
           "to": "U2",
           "spawn": [
             0,
@@ -999,6 +1227,7 @@
       ],
       "exits": [
         {
+          "id": "U2_TO_U1",
           "to": "U1",
           "spawn": [
             0,
@@ -1009,6 +1238,7 @@
           "oneWay": false
         },
         {
+          "id": "U2_TO_U3",
           "to": "U3",
           "spawn": [
             0,
@@ -1039,6 +1269,7 @@
       ],
       "exits": [
         {
+          "id": "U3_TO_U2",
           "to": "U2",
           "spawn": [
             0,
@@ -1049,6 +1280,7 @@
           "oneWay": false
         },
         {
+          "id": "U3_TO_U4",
           "to": "U4",
           "spawn": [
             0,
@@ -1081,6 +1313,7 @@
       ],
       "exits": [
         {
+          "id": "U4_TO_U3",
           "to": "U3",
           "spawn": [
             0,
@@ -1091,6 +1324,7 @@
           "oneWay": false
         },
         {
+          "id": "U4_TO_S00",
           "to": "S00",
           "spawn": [
             0,
@@ -1121,7 +1355,8 @@
       ],
       "exits": [
         {
-          "to": "OW1",
+          "id": "TR1_TO_B1",
+          "to": "B1",
           "spawn": [
             0,
             0.6,
@@ -1131,6 +1366,7 @@
           "oneWay": false
         },
         {
+          "id": "TR1_TO_TR2",
           "to": "TR2",
           "spawn": [
             0,
@@ -1161,6 +1397,7 @@
       ],
       "exits": [
         {
+          "id": "TR2_TO_TR1",
           "to": "TR1",
           "spawn": [
             0,
@@ -1171,6 +1408,7 @@
           "oneWay": false
         },
         {
+          "id": "TR2_TO_TR3",
           "to": "TR3",
           "spawn": [
             0,
@@ -1201,6 +1439,7 @@
       ],
       "exits": [
         {
+          "id": "TR3_TO_TR2",
           "to": "TR2",
           "spawn": [
             0,
@@ -1211,6 +1450,7 @@
           "oneWay": false
         },
         {
+          "id": "TR3_TO_TR4",
           "to": "TR4",
           "spawn": [
             0,
@@ -1241,6 +1481,7 @@
       ],
       "exits": [
         {
+          "id": "TR4_TO_TR3",
           "to": "TR3",
           "spawn": [
             0,
@@ -1251,6 +1492,7 @@
           "oneWay": false
         },
         {
+          "id": "TR4_TO_U2",
           "to": "U2",
           "spawn": [
             0,
@@ -1281,7 +1523,8 @@
       ],
       "exits": [
         {
-          "to": "OW1",
+          "id": "AT1_TO_GH4",
+          "to": "GH4",
           "spawn": [
             0,
             0.6,
@@ -1291,6 +1534,7 @@
           "oneWay": false
         },
         {
+          "id": "AT1_TO_AT2",
           "to": "AT2",
           "spawn": [
             0,
@@ -1321,6 +1565,7 @@
       ],
       "exits": [
         {
+          "id": "AT2_TO_AT1",
           "to": "AT1",
           "spawn": [
             0,
@@ -1331,6 +1576,7 @@
           "oneWay": false
         },
         {
+          "id": "AT2_TO_AT3",
           "to": "AT3",
           "spawn": [
             0,
@@ -1363,6 +1609,7 @@
       ],
       "exits": [
         {
+          "id": "AT3_TO_AT2",
           "to": "AT2",
           "spawn": [
             0,
@@ -1373,6 +1620,7 @@
           "oneWay": false
         },
         {
+          "id": "AT3_TO_S00",
           "to": "S00",
           "spawn": [
             0,
@@ -1403,7 +1651,8 @@
       ],
       "exits": [
         {
-          "to": "OW1",
+          "id": "AL1_TO_BT1",
+          "to": "BT1",
           "spawn": [
             0,
             0.6,
@@ -1413,6 +1662,7 @@
           "oneWay": false
         },
         {
+          "id": "AL1_TO_AL2",
           "to": "AL2",
           "spawn": [
             0,
@@ -1443,6 +1693,7 @@
       ],
       "exits": [
         {
+          "id": "AL2_TO_AL1",
           "to": "AL1",
           "spawn": [
             0,
@@ -1453,6 +1704,7 @@
           "oneWay": false
         },
         {
+          "id": "AL2_TO_AL3",
           "to": "AL3",
           "spawn": [
             0,
@@ -1483,6 +1735,7 @@
       ],
       "exits": [
         {
+          "id": "AL3_TO_AL2",
           "to": "AL2",
           "spawn": [
             0,
@@ -1493,6 +1746,7 @@
           "oneWay": false
         },
         {
+          "id": "AL3_TO_S00",
           "to": "S00",
           "spawn": [
             0,
@@ -1523,16 +1777,18 @@
       ],
       "exits": [
         {
-          "to": "OW1",
+          "id": "PB1_TO_GH2",
+          "to": "GH2",
           "spawn": [
             0,
             0.6,
-            2
+            4
           ],
           "requires": [],
           "oneWay": false
         },
         {
+          "id": "PB1_TO_PB2",
           "to": "PB2",
           "spawn": [
             0,
@@ -1563,6 +1819,7 @@
       ],
       "exits": [
         {
+          "id": "PB2_TO_PB1",
           "to": "PB1",
           "spawn": [
             0,
@@ -1573,6 +1830,7 @@
           "oneWay": false
         },
         {
+          "id": "PB2_TO_PB3",
           "to": "PB3",
           "spawn": [
             0,
@@ -1603,6 +1861,7 @@
       ],
       "exits": [
         {
+          "id": "PB3_TO_PB2",
           "to": "PB2",
           "spawn": [
             0,
@@ -1613,6 +1872,7 @@
           "oneWay": false
         },
         {
+          "id": "PB3_TO_PB4",
           "to": "PB4",
           "spawn": [
             0,
@@ -1643,6 +1903,7 @@
       ],
       "exits": [
         {
+          "id": "PB4_TO_PB3",
           "to": "PB3",
           "spawn": [
             0,
@@ -1653,6 +1914,7 @@
           "oneWay": false
         },
         {
+          "id": "PB4_TO_S00",
           "to": "S00",
           "spawn": [
             0,
@@ -1683,16 +1945,18 @@
       ],
       "exits": [
         {
-          "to": "OW1",
+          "id": "RG1_TO_GH2",
+          "to": "GH2",
           "spawn": [
             0,
             0.6,
-            2
+            4
           ],
           "requires": [],
           "oneWay": false
         },
         {
+          "id": "RG1_TO_RG2",
           "to": "RG2",
           "spawn": [
             0,
@@ -1723,6 +1987,7 @@
       ],
       "exits": [
         {
+          "id": "RG2_TO_RG1",
           "to": "RG1",
           "spawn": [
             0,
@@ -1733,6 +1998,7 @@
           "oneWay": false
         },
         {
+          "id": "RG2_TO_RG3",
           "to": "RG3",
           "spawn": [
             0,
@@ -1763,6 +2029,7 @@
       ],
       "exits": [
         {
+          "id": "RG3_TO_RG2",
           "to": "RG2",
           "spawn": [
             0,
@@ -1773,6 +2040,7 @@
           "oneWay": false
         },
         {
+          "id": "RG3_TO_RG4",
           "to": "RG4",
           "spawn": [
             0,
@@ -1803,6 +2071,7 @@
       ],
       "exits": [
         {
+          "id": "RG4_TO_RG3",
           "to": "RG3",
           "spawn": [
             0,
@@ -1813,6 +2082,7 @@
           "oneWay": false
         },
         {
+          "id": "RG4_TO_S00",
           "to": "S00",
           "spawn": [
             0,
@@ -1843,16 +2113,18 @@
       ],
       "exits": [
         {
-          "to": "OW1",
+          "id": "VR1_TO_GH3",
+          "to": "GH3",
           "spawn": [
             0,
             0.6,
-            2
+            4
           ],
           "requires": [],
           "oneWay": false
         },
         {
+          "id": "VR1_TO_VR2",
           "to": "VR2",
           "spawn": [
             0,
@@ -1883,6 +2155,7 @@
       ],
       "exits": [
         {
+          "id": "VR2_TO_VR1",
           "to": "VR1",
           "spawn": [
             0,
@@ -1893,6 +2166,7 @@
           "oneWay": false
         },
         {
+          "id": "VR2_TO_VR3",
           "to": "VR3",
           "spawn": [
             0,
@@ -1923,6 +2197,7 @@
       ],
       "exits": [
         {
+          "id": "VR3_TO_VR2",
           "to": "VR2",
           "spawn": [
             0,
@@ -1933,6 +2208,7 @@
           "oneWay": false
         },
         {
+          "id": "VR3_TO_S00",
           "to": "S00",
           "spawn": [
             0,
@@ -1963,16 +2239,18 @@
       ],
       "exits": [
         {
-          "to": "OW1",
+          "id": "RS1_TO_GH3",
+          "to": "GH3",
           "spawn": [
             0,
             0.6,
-            2
+            4
           ],
           "requires": [],
           "oneWay": false
         },
         {
+          "id": "RS1_TO_RS2",
           "to": "RS2",
           "spawn": [
             0,
@@ -2003,6 +2281,7 @@
       ],
       "exits": [
         {
+          "id": "RS2_TO_RS1",
           "to": "RS1",
           "spawn": [
             0,
@@ -2013,6 +2292,7 @@
           "oneWay": false
         },
         {
+          "id": "RS2_TO_RS3",
           "to": "RS3",
           "spawn": [
             0,
@@ -2043,6 +2323,7 @@
       ],
       "exits": [
         {
+          "id": "RS3_TO_RS2",
           "to": "RS2",
           "spawn": [
             0,
@@ -2053,6 +2334,7 @@
           "oneWay": false
         },
         {
+          "id": "RS3_TO_RS4",
           "to": "RS4",
           "spawn": [
             0,
@@ -2083,6 +2365,7 @@
       ],
       "exits": [
         {
+          "id": "RS4_TO_RS3",
           "to": "RS3",
           "spawn": [
             0,
@@ -2093,6 +2376,7 @@
           "oneWay": false
         },
         {
+          "id": "RS4_TO_RS5",
           "to": "RS5",
           "spawn": [
             0,
@@ -2123,6 +2407,7 @@
       ],
       "exits": [
         {
+          "id": "RS5_TO_RS4",
           "to": "RS4",
           "spawn": [
             0,
@@ -2133,6 +2418,7 @@
           "oneWay": false
         },
         {
+          "id": "RS5_TO_RS6",
           "to": "RS6",
           "spawn": [
             0,
@@ -2163,6 +2449,7 @@
       ],
       "exits": [
         {
+          "id": "RS6_TO_RS5",
           "to": "RS5",
           "spawn": [
             0,
@@ -2173,6 +2460,7 @@
           "oneWay": false
         },
         {
+          "id": "RS6_TO_S00",
           "to": "S00",
           "spawn": [
             0,
@@ -2245,6 +2533,17 @@
       ],
       "exits": [
         {
+          "id": "CR1_TO_B1",
+          "to": "B1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
+        {
           "id": "CR1_TO_S00",
           "to": "S00",
           "spawn": [
@@ -2275,6 +2574,17 @@
         2
       ],
       "exits": [
+        {
+          "id": "MS3_TO_SQ1",
+          "to": "SQ1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": false
+        },
         {
           "id": "MS3_TO_S00",
           "to": "S00",
@@ -2316,6 +2626,253 @@
           ],
           "requires": [],
           "oneWay": false
+        }
+      ]
+    },
+    {
+      "id": "MZ1",
+      "name": "Arcane Hedge Maze",
+      "zone": "labyrinth_courtyard",
+      "tier": 1,
+      "elevationMeters": 8,
+      "art": "moonlit_diorama",
+      "model": "assets/models/room_shell.glb",
+      "bounds": {
+        "width": 40,
+        "height": 40
+      },
+      "spawn": [
+        0,
+        0.6,
+        4
+      ],
+      "exits": [
+        {
+          "id": "MZ1_TO_GH1",
+          "to": "GH1",
+          "spawn": [
+            0,
+            0.6,
+            -3
+          ],
+          "requires": [],
+          "oneWay": false
+        }
+      ],
+      "puzzles": [
+        {
+          "id": "PUZ_MZ1_WAYSTONES",
+          "anchor": [
+            0,
+            6
+          ],
+          "runtimePuzzleId": "PUZZLE_MZ1_WAYSTONES",
+          "solutions": [
+            {
+              "method": "WAYSTONE_TRILATERATION",
+              "requires": []
+            },
+            {
+              "method": "FLORA_COMPASS",
+              "requires": [
+                "SKILL_VEIL_SIGHT_1"
+              ]
+            },
+            {
+              "method": "RAVEN_GUIDE",
+              "requires": [
+                "ITEM_RELIQUARY_LENS"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "OW9",
+      "name": "Orrery of Last Light",
+      "zone": "observatory_spire",
+      "tier": 1,
+      "elevationMeters": 8,
+      "art": "moonlit_diorama",
+      "model": "assets/models/room_shell.glb",
+      "bounds": {
+        "width": 20,
+        "height": 20
+      },
+      "spawn": [
+        0,
+        0.6,
+        4
+      ],
+      "exits": [
+        {
+          "id": "OW9_TO_OW1",
+          "to": "OW1",
+          "spawn": [
+            0,
+            0.6,
+            4
+          ],
+          "requires": [],
+          "oneWay": false
+        }
+      ],
+      "puzzles": [
+        {
+          "id": "PUZ_OW9_ORRERY",
+          "anchor": [
+            0,
+            -3
+          ],
+          "runtimePuzzleId": "PUZZLE_OW9_ORRERY",
+          "solutions": [
+            {
+              "method": "RING_ALIGNMENT_360",
+              "requires": []
+            },
+            {
+              "method": "STAR_LENS_READING",
+              "requires": [
+                "ITEM_RELIQUARY_LENS"
+              ]
+            },
+            {
+              "method": "WATCHER_GUIDANCE",
+              "requires": [
+                "ORIGIN_ANTIQUARIAN"
+              ]
+            }
+          ]
+        }
+      ],
+      "pickups": [
+        {
+          "id": "ITEM_ORRERY_LENS",
+          "position": [
+            3,
+            0.5,
+            -5
+          ],
+          "reusable": false
+        }
+      ]
+    },
+    {
+      "id": "RC9",
+      "name": "Tumbling Chamber",
+      "zone": "relativity_annex",
+      "tier": 1,
+      "elevationMeters": 8,
+      "art": "moonlit_diorama",
+      "model": "assets/models/room_shell.glb",
+      "bounds": {
+        "width": 18,
+        "height": 18
+      },
+      "spawn": [
+        0,
+        0.6,
+        3
+      ],
+      "exits": [
+        {
+          "id": "RC9_TO_RC1",
+          "to": "RC1",
+          "spawn": [
+            0,
+            0.6,
+            3
+          ],
+          "requires": [],
+          "oneWay": false
+        }
+      ],
+      "puzzles": [
+        {
+          "id": "PUZ_RC9_GRAVITY",
+          "anchor": [
+            0,
+            0
+          ],
+          "runtimePuzzleId": "PUZZLE_RC9_GRAVITY",
+          "solutions": [
+            {
+              "method": "ROTATE_TO_CEILING",
+              "requires": []
+            },
+            {
+              "method": "IRON_NAIL_ANCHOR",
+              "requires": [
+                "ITEM_IRON_NAIL"
+              ]
+            },
+            {
+              "method": "VEIL_SIGHT_FLOOR",
+              "requires": [
+                "SKILL_VEIL_SIGHT_1"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "JC1",
+      "name": "Jester's Court",
+      "zone": "court_annex",
+      "tier": 1,
+      "elevationMeters": 8,
+      "art": "moonlit_diorama",
+      "model": "assets/models/room_shell.glb",
+      "bounds": {
+        "width": 16,
+        "height": 16
+      },
+      "spawn": [
+        0,
+        0.6,
+        4
+      ],
+      "exits": [
+        {
+          "id": "JC1_TO_SQ1",
+          "to": "SQ1",
+          "spawn": [
+            0,
+            0.6,
+            2
+          ],
+          "requires": [],
+          "oneWay": true
+        }
+      ],
+      "puzzles": [
+        {
+          "id": "PUZ_JC1_GLYPHS",
+          "anchor": [
+            0,
+            -1.5
+          ],
+          "runtimePuzzleId": "PUZZLE_JC1_GLYPHS",
+          "solutions": [
+            {
+              "method": "GLYPH_ORDER_SUN_MOON_STAR",
+              "requires": []
+            },
+            {
+              "method": "JESTER_RHYME",
+              "requires": [
+                "ITEM_JESTER_MASK"
+              ]
+            },
+            {
+              "method": "LUCK_OF_THE_TOSS",
+              "requires": [
+                "STAT_LCK_12"
+              ]
+            }
+          ]
         }
       ]
     }

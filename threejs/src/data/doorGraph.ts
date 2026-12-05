@@ -23,16 +23,19 @@ export interface DoorDef {
 export const FORTRESS_EXITS: Record<string, DoorDef[]> = {
   S00: [
     { x: 0, z: -5.0, to: 'OW1', requires: [] },
-    { x: 0, z: 5.0, to: 'WR1', requires: ['ITEM_GATEHOUSE_KEY'] },
+    { x: 0, z: 5.0, to: 'WR1', requires: [] },
   ],
   OW1: [
     { x: 0, z: 5.0, to: 'S00', requires: [] },
     { x: 0, z: -5.0, to: 'GH1', requires: [] },
     { x: 5.0, z: 0, to: 'B1', requires: [] },
+    { x: 4.6, z: 3.4, to: 'OW9', requires: [] },
+    { x: -4.6, z: 3.4, to: 'JC1', requires: [] },
     { x: -5.0, z: 0, to: 'SQ1', requires: [] },
   ],
   GH1: [
     { x: 0, z: 5.0, to: 'OW1', requires: [] },
+    { x: 0, z: -4.8, to: 'MZ1', requires: [], spawn: { x: 0, y: 0.6, z: 2 } },
     { x: 0, z: -5.0, to: 'GH2', requires: ['ITEM_IRON_NAIL'] },
     { x: -5.0, z: 0, to: 'GH4', requires: [] },
     { x: 5.0, z: 0, to: 'BT1', requires: [] },
@@ -68,6 +71,7 @@ export const FORTRESS_EXITS: Record<string, DoorDef[]> = {
     { x: 0, z: -5.0, to: 'AL1', requires: [] },
   ],
   RC1: [
+    { x: 4.6, z: -3.4, to: 'RC9', requires: [] },
     { x: -5.0, z: 0, to: 'HM1', requires: [] },
     { x: 0, z: 5.0, to: 'S00', requires: [] },
   ],
@@ -235,6 +239,18 @@ export const FORTRESS_EXITS: Record<string, DoorDef[]> = {
   ],
   WR1: [
     { x: 0, z: 5.0, to: 'S00', requires: [] },
+  ],
+  MZ1: [
+    { x: 0, z: -5.0, to: 'GH1', requires: [] },
+  ],
+  OW9: [
+    { x: 0, z: 5.0, to: 'OW1', requires: [] },
+  ],
+  RC9: [
+    { x: 0, z: 5.0, to: 'RC1', requires: [] },
+  ],
+  JC1: [
+    { x: 0, z: 5.0, to: 'SQ1', requires: [] },
   ],
 };
 

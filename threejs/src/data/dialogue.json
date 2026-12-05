@@ -31,7 +31,7 @@
         "id": "SABLE_02A",
         "speaker": "Guildmaster Sable [via Starlight Raven]",
         "speakerTitle": "Shadow Syndicate Spymaster",
-        "text": "Dead? Veilkeep hasn't died in eighty winters\u2014it has merely forgotten how to rot. Vaelor's wards hold the entire crag in an eternal, breathing dream. Walk softly, Kaelen. Step on the wrong cobblestone and the house will wake.",
+        "text": "Dead? Veilkeep hasn't died in eighty winters—it has merely forgotten how to rot. Vaelor's wards hold the entire crag in an eternal, breathing dream. Walk softly, Kaelen. Step on the wrong cobblestone and the house will wake.",
         "choices": [
           {
             "text": "Where do I start?",
@@ -253,7 +253,7 @@
         "id": "BART_QUEST_OFFER",
         "speaker": "Mister Bartholomew Sterling",
         "speakerTitle": "Grand Butler of Veilkeep",
-        "text": "The brigands who ransacked the south pantry made off with the Duchess's Sterling Teapot, and young Cynthia's porcelain cup was taken to the Playhouse green room. Recover them. Execute the three-point afternoon tea service for Doctor Renatus, Maestro Niccol\u00f2, and Lady Eleanor. Do this, and the Grand Seneschal's Master Passkey to all twenty-seven fortress zones is yours.",
+        "text": "The brigands who ransacked the south pantry made off with the Duchess's Sterling Teapot, and young Cynthia's porcelain cup was taken to the Playhouse green room. Recover them. Execute the three-point afternoon tea service for Doctor Renatus, Maestro Niccolò, and Lady Eleanor. Do this, and the Grand Seneschal's Master Passkey to all twenty-seven fortress zones is yours.",
         "choices": [
           {
             "text": "I accept the service, Mister Sterling.",
@@ -396,7 +396,7 @@
         "id": "AURELIUS_PACT",
         "speaker": "Lord Aurelius the Sky-Sovereign",
         "speakerTitle": "Ancient Mythical Aether-Gryphon",
-        "text": "Boreas in C, Eurus in G, Notus in C, Zephyrus in E! Align the steam sliders to the celestial octave! Bring me the Solar Heart, and I will sweep Vaelor's false clouds from the sky! Wrap my golden mantle around your shoulders\u2014take to the air!",
+        "text": "Boreas in C, Eurus in G, Notus in C, Zephyrus in E! Align the steam sliders to the celestial octave! Bring me the Solar Heart, and I will sweep Vaelor's false clouds from the sky! Wrap my golden mantle around your shoulders—take to the air!",
         "choices": [
           {
             "text": "The sky shall be yours again, Sovereign.",
@@ -436,7 +436,7 @@
         "id": "ASTERION_FREED",
         "speaker": "Asterion the Liberated",
         "speakerTitle": "The Restored Guardian",
-        "text": "The roaring... it has ceased. For seventy winters Vaelor made me his brute, burying my compass in iron. You held the thread, shadow-walker. Take my labrys\u2014when you stand before the deceiver, let him hear the brass horns of the labyrinth!",
+        "text": "The roaring... it has ceased. For seventy winters Vaelor made me his brute, burying my compass in iron. You held the thread, shadow-walker. Take my labrys—when you stand before the deceiver, let him hear the brass horns of the labyrinth!",
         "choices": [
           {
             "text": "Rest now, Asterion. The labyrinth is open.",
@@ -552,19 +552,19 @@
         "text": "Hush now, Father. The music box has played its last turn. The sun has set, and the bed is warm. Master Voss... thank you for keeping your promise. The mirrors are quiet now. What will you do with my father's house?",
         "choices": [
           {
-            "text": "[ENDING A \u2014 True Dawn]: Release Cynthia, shatter the Heart, and let the fortress rest.",
+            "text": "[ENDING A — True Dawn]: Release Cynthia, shatter the Heart, and let the fortress rest.",
             "nextDialogueNodeId": "ENDING_A"
           },
           {
-            "text": "[ENDING B \u2014 Sovereign of Glass]: Claim the crown and rule the illusions yourself.",
+            "text": "[ENDING B — Sovereign of Glass]: Claim the crown and rule the illusions yourself.",
             "nextDialogueNodeId": "ENDING_B"
           },
           {
-            "text": "[ENDING C \u2014 Preserved Memory]: Seal the fortress in starlight amber as an eternal museum.",
+            "text": "[ENDING C — Preserved Memory]: Seal the fortress in starlight amber as an eternal museum.",
             "nextDialogueNodeId": "ENDING_C"
           },
           {
-            "text": "[ENDING D \u2014 Guild's Price]: Deliver the Heart of Mirrors to Sable for 3,000 moons.",
+            "text": "[ENDING D — Guild's Price]: Deliver the Heart of Mirrors to Sable for 3,000 moons.",
             "nextDialogueNodeId": "ENDING_D"
           }
         ]
@@ -790,7 +790,7 @@
         "text": "Come in, my handsome darling! Auntie Hazel has baked fresh hazelnut scones and poured piping-hot tea. Drink deep, and let Auntie tuck you into velvet slippers...",
         "choices": [
           {
-            "text": "[DEX 12 \u2014 Sleight of Hand]: Tip the drugged tea into the potted begonia and pretend to drink.",
+            "text": "[DEX 12 — Sleight of Hand]: Tip the drugged tea into the potted begonia and pretend to drink.",
             "nextDialogueNodeId": "HAZEL_SMOKE"
           },
           {
@@ -840,6 +840,636 @@
             "actionPayload": "ITEM_SUGAR_SPOON"
           }
         ]
+      }
+    }
+  },
+  "watcher": {
+    "npcId": "watcher",
+    "rootNodeId": "WATCHER_01",
+    "nodes": {
+      "WATCHER_01": {
+        "id": "WATCHER_01",
+        "speaker": "Astronomer-Captain Oryn",
+        "speakerTitle": "The Planetary Watcher",
+        "text": "Do not come closer. Your shadow is loud — it drowns the lenses. ... You are the thief the raven sings about. Good. I have watched this fortress drift off the true sky for eighty winters. The constellations are wrong, and no one else has noticed.",
+        "choices": [
+          {
+            "text": "What did you see in the sky that the Duke could not?",
+            "nextDialogueNodeId": "WATCHER_02"
+          },
+          {
+            "text": "[CHA 12] Abandon the vigil. Follow me into the Sanctum and we end this together.",
+            "nextDialogueNodeId": "WATCHER_ALLY",
+            "requiredStat": {
+              "stat": "CHA",
+              "minVal": 12
+            }
+          },
+          {
+            "text": "[INT 13] The plates are a cipher, not a map. Let me decode them for you.",
+            "nextDialogueNodeId": "WATCHER_CIPHER",
+            "requiredStat": {
+              "stat": "INT",
+              "minVal": 13
+            }
+          },
+          {
+            "text": "Keep your stars, old man. I have a Heart to steal.",
+            "nextDialogueNodeId": "WATCHER_DISMISS"
+          }
+        ]
+      },
+      "WATCHER_02": {
+        "id": "WATCHER_02",
+        "speaker": "Astronomer-Captain Oryn",
+        "speakerTitle": "The Planetary Watcher",
+        "text": "Three plates, thief: the Thief, the Keeper, and the Fallen Star. Bring them and the orrery will turn true again. Do this not for me. Do it because when the sky lies, everything beneath it lies with it.",
+        "choices": [
+          {
+            "text": "I will find your plates.",
+            "nextDialogueNodeId": "WATCHER_QUEST",
+            "actionTrigger": "WATCHER_ACCEPT",
+            "actionPayload": "Q_STAR_READER"
+          },
+          {
+            "text": "Later.",
+            "nextDialogueNodeId": "WATCHER_DISMISS"
+          }
+        ]
+      },
+      "WATCHER_ALLY": {
+        "id": "WATCHER_ALLY",
+        "speaker": "Astronomer-Captain Oryn",
+        "speakerTitle": "The Planetary Watcher",
+        "text": "...You would have me leave the last true window in this world? ... Very well. The stars have been patient long enough. I will bring my lenses to your Sanctum.",
+        "choices": [
+          {
+            "text": "Then walk with me.",
+            "nextDialogueNodeId": "WATCHER_QUEST",
+            "actionTrigger": "WATCHER_ALLY",
+            "actionPayload": "COMPANION_ORYN"
+          }
+        ]
+      },
+      "WATCHER_CIPHER": {
+        "id": "WATCHER_CIPHER",
+        "speaker": "Astronomer-Captain Oryn",
+        "speakerTitle": "The Planetary Watcher",
+        "text": "A cipher... yes. Yes! The plates were never a map, they were an argument. Someone has been editing the sky. Take this lens — you will see the seams they left.",
+        "choices": [
+          {
+            "text": "Take the Occult Reliquary Lens.",
+            "nextDialogueNodeId": "WATCHER_DISMISS",
+            "actionTrigger": "WATCHER_LENS",
+            "actionPayload": "ITEM_RELIQUARY_LENS"
+          }
+        ]
+      },
+      "WATCHER_QUEST": {
+        "id": "WATCHER_QUEST",
+        "speaker": "Astronomer-Captain Oryn",
+        "speakerTitle": "The Planetary Watcher",
+        "text": "Then go. And thief — when you find the Fallen Star plate, do not look up until you are certain the sky is the real one.",
+        "choices": [
+          {
+            "text": "[Leave]",
+            "nextDialogueNodeId": "WATCHER_END"
+          }
+        ]
+      },
+      "WATCHER_DISMISS": {
+        "id": "WATCHER_DISMISS",
+        "speaker": "Astronomer-Captain Oryn",
+        "speakerTitle": "The Planetary Watcher",
+        "text": "The sky remembers what the living choose to forget. Go, then. It will remember you too.",
+        "choices": [
+          {
+            "text": "[Leave]",
+            "nextDialogueNodeId": "WATCHER_END"
+          }
+        ]
+      },
+      "WATCHER_END": {
+        "id": "WATCHER_END",
+        "speaker": "Astronomer-Captain Oryn",
+        "speakerTitle": "The Planetary Watcher",
+        "text": "The orrery turns. Somewhere, a false star goes out.",
+        "choices": []
+      }
+    }
+  },
+  "jester": {
+    "npcId": "jester",
+    "rootNodeId": "JESTER_01",
+    "nodes": {
+      "JESTER_01": {
+        "id": "JESTER_01",
+        "speaker": "Pip the Perpetual",
+        "speakerTitle": "Court Jester of the Empty Seats",
+        "text": "Ah! A guest! A guest with a thief's hands and a liar's smile — my favourite kind! Five orbs, friend. Five. Can you keep three aloft for thirty heartbeats? No? Then the door stays shut and the seats stay empty. Shall we play?",
+        "choices": [
+          {
+            "text": "Deal. Three orbs, thirty heartbeats.",
+            "nextDialogueNodeId": "JESTER_DUEL",
+            "actionTrigger": "JESTER_DUEL",
+            "actionPayload": "PUZ_JC1_JUGGLE"
+          },
+          {
+            "text": "[Sleight of Hand 3] Palm an orb mid-flight.",
+            "nextDialogueNodeId": "JESTER_SABOTAGE",
+            "requiredStat": {
+              "stat": "AGI",
+              "minVal": 14
+            }
+          },
+          {
+            "text": "[CHA 9] You call that juggling? Add another orb. I dare you.",
+            "nextDialogueNodeId": "JESTER_TAUNT",
+            "requiredStat": {
+              "stat": "CHA",
+              "minVal": 9
+            }
+          },
+          {
+            "text": "I would rather not play your game, jester.",
+            "nextDialogueNodeId": "JESTER_REFUSE"
+          }
+        ]
+      },
+      "JESTER_DUEL": {
+        "id": "JESTER_DUEL",
+        "speaker": "Pip the Perpetual",
+        "speakerTitle": "Court Jester of the Empty Seats",
+        "text": "Then catch! One — two — three! Keep your eyes on the glass, not on me. The glass is the only honest thing in this room.",
+        "choices": [
+          {
+            "text": "[Juggle]",
+            "nextDialogueNodeId": "JESTER_WIN",
+            "actionTrigger": "JESTER_WIN",
+            "actionPayload": "PUZ_JC1_JUGGLE"
+          }
+        ]
+      },
+      "JESTER_SABOTAGE": {
+        "id": "JESTER_SABOTAGE",
+        "speaker": "Pip the Perpetual",
+        "speakerTitle": "Court Jester of the Empty Seats",
+        "text": "...Oh! Oh, that was *rude*. And clever. And rude. Take your mask and go before I remember how to frown.",
+        "choices": [
+          {
+            "text": "Take the mask.",
+            "nextDialogueNodeId": "JESTER_END",
+            "actionTrigger": "JESTER_REWARD",
+            "actionPayload": "ITEM_JESTER_MASK"
+          }
+        ]
+      },
+      "JESTER_TAUNT": {
+        "id": "JESTER_TAUNT",
+        "speaker": "Pip the Perpetual",
+        "speakerTitle": "Court Jester of the Empty Seats",
+        "text": "Another orb? Another orb! You absolute wretch — now *I* have to keep nine alive. Very well. Try to keep up.",
+        "choices": [
+          {
+            "text": "[Juggle faster]",
+            "nextDialogueNodeId": "JESTER_WIN",
+            "actionTrigger": "JESTER_WIN",
+            "actionPayload": "PUZ_JC1_JUGGLE"
+          }
+        ]
+      },
+      "JESTER_REFUSE": {
+        "id": "JESTER_REFUSE",
+        "speaker": "Pip the Perpetual",
+        "speakerTitle": "Court Jester of the Empty Seats",
+        "text": "Refuse? Nobody refuses. ...Actually, you know what? Fine. Watch, then. Watch until you understand why I never stop.",
+        "choices": [
+          {
+            "text": "[Watch in silence]",
+            "nextDialogueNodeId": "JESTER_END"
+          }
+        ]
+      },
+      "JESTER_WIN": {
+        "id": "JESTER_WIN",
+        "speaker": "Pip the Perpetual",
+        "speakerTitle": "Court Jester of the Empty Seats",
+        "text": "Three! Three and thirty! You juggle better than you steal, and that is the highest compliment I have. The door is yours. Take the shard — it was always going to be yours.",
+        "choices": [
+          {
+            "text": "Take the Shard of the Toss.",
+            "nextDialogueNodeId": "JESTER_END",
+            "actionTrigger": "JESTER_REWARD",
+            "actionPayload": "SHARD_11_JESTER"
+          }
+        ]
+      },
+      "JESTER_END": {
+        "id": "JESTER_END",
+        "speaker": "Pip the Perpetual",
+        "speakerTitle": "Court Jester of the Empty Seats",
+        "text": "Come back when you have learned to drop things on purpose. That is the whole trick, you know.",
+        "choices": []
+      }
+    }
+  },
+  "steward": {
+    "npcId": "steward",
+    "rootNodeId": "STEWARD_01",
+    "nodes": {
+      "STEWARD_01": {
+        "id": "STEWARD_01",
+        "speaker": "Steward Sterling",
+        "speakerTitle": "Keeper of the Wayfarer's Rest",
+        "text": "Welcome to the Rest, thief. No mirrors in here, no portcullises, no Duke. Just a fire, a pot of something brown, and a bed that has never once asked me for a name. What will it be?",
+        "choices": [
+          {
+            "text": "A bed. I need to mend before I go back in.",
+            "nextDialogueNodeId": "STEWARD_REST",
+            "actionTrigger": "STEWARD_HEAL",
+            "actionPayload": "heal"
+          },
+          {
+            "text": "[Buy a healing draught — 25 moons]",
+            "nextDialogueNodeId": "STEWARD_BOUGHT",
+            "actionTrigger": "STEWARD_BUY_HEAL",
+            "actionPayload": "25"
+          },
+          {
+            "text": "Open the workbench — tonics & gear upgrades.",
+            "nextDialogueNodeId": "STEWARD_SERVICES"
+          },
+          {
+            "text": "What do you hear about the fortress?",
+            "nextDialogueNodeId": "STEWARD_RUMOR"
+          },
+          {
+            "text": "I have goods to sell.",
+            "nextDialogueNodeId": "STEWARD_TRADE"
+          },
+          {
+            "text": "Nothing. I am only passing through.",
+            "nextDialogueNodeId": "STEWARD_END"
+          }
+        ]
+      },
+      "STEWARD_REST": {
+        "id": "STEWARD_REST",
+        "speaker": "Steward Sterling",
+        "speakerTitle": "Keeper of the Wayfarer's Rest",
+        "text": "Then sleep. The clock stops in this house, so you lose no night. When you wake, the gate will still be waiting, and so will whatever you left in it.",
+        "choices": [
+          {
+            "text": "[Rest until dawn]",
+            "nextDialogueNodeId": "STEWARD_END"
+          }
+        ]
+      },
+      "STEWARD_RUMOR": {
+        "id": "STEWARD_RUMOR",
+        "speaker": "Steward Sterling",
+        "speakerTitle": "Keeper of the Wayfarer's Rest",
+        "text": "The hedge out east has started turning on its own. Old Fenwick swears the blue flowers follow whoever carries a lens. And the Watch captain has posted a bounty on a 'shadowhand' — which, between us, is a description, not a name.",
+        "choices": [
+          {
+            "text": "Anything else?",
+            "nextDialogueNodeId": "STEWARD_02"
+          },
+          {
+            "text": "That is enough.",
+            "nextDialogueNodeId": "STEWARD_END"
+          }
+        ]
+      },
+      "STEWARD_02": {
+        "id": "STEWARD_02",
+        "speaker": "Steward Sterling",
+        "speakerTitle": "Keeper of the Wayfarer's Rest",
+        "text": "One more thing. If you find a man in the observatory who will not look at you — tell him the Rest still keeps a chair for him. He will pretend not to hear. He hears.",
+        "choices": [
+          {
+            "text": "[Leave]",
+            "nextDialogueNodeId": "STEWARD_END"
+          }
+        ]
+      },
+      "STEWARD_TRADE": {
+        "id": "STEWARD_TRADE",
+        "speaker": "Steward Sterling",
+        "speakerTitle": "Keeper of the Wayfarer's Rest",
+        "text": "Sell what you like. I pay in moons and I do not write down faces. The better the house knows you, the fairer the scales tip.",
+        "choices": [
+          {
+            "text": "[Sell a fortress curio — 15 moons]",
+            "nextDialogueNodeId": "STEWARD_TRADE",
+            "actionTrigger": "STEWARD_SELL",
+            "actionPayload": "15"
+          },
+          {
+            "text": "[Back to the hearth]",
+            "nextDialogueNodeId": "STEWARD_01"
+          },
+          {
+            "text": "[Leave]",
+            "nextDialogueNodeId": "STEWARD_END"
+          }
+        ]
+      },
+      "STEWARD_SERVICES": {
+        "id": "STEWARD_SERVICES",
+        "speaker": "Steward Sterling",
+        "speakerTitle": "Keeper of the Wayfarer's Rest",
+        "text": "Whetstones, boiled leather, and pocket phials for the dark. Pay in moons, earn the house's trust, and the prices drop with the mist.",
+        "choices": [
+          {
+            "text": "[Buy portable Veil Tonic — 30 moons]",
+            "nextDialogueNodeId": "STEWARD_SERVICES",
+            "actionTrigger": "STEWARD_BUY_TONIC",
+            "actionPayload": "30"
+          },
+          {
+            "text": "[Hone Blade (+20% melee damage)]",
+            "nextDialogueNodeId": "STEWARD_SERVICES",
+            "actionTrigger": "STEWARD_UPGRADE_BLADE",
+            "actionPayload": "blade"
+          },
+          {
+            "text": "[Reinforce Cloak (+20 Max HP)]",
+            "nextDialogueNodeId": "STEWARD_SERVICES",
+            "actionTrigger": "STEWARD_UPGRADE_CLOAK",
+            "actionPayload": "cloak"
+          },
+          {
+            "text": "[Back to the hearth]",
+            "nextDialogueNodeId": "STEWARD_01"
+          }
+        ]
+      },
+      "STEWARD_END": {
+        "id": "STEWARD_END",
+        "speaker": "Steward Sterling",
+        "speakerTitle": "Keeper of the Wayfarer's Rest",
+        "text": "Mind the step on your way out. It has been trying to kill guests since before the clocks stopped.",
+        "choices": []
+      },
+      "STEWARD_BOUGHT": {
+        "id": "STEWARD_BOUGHT",
+        "speaker": "Steward Sterling",
+        "speakerTitle": "Keeper of the Wayfarer's Rest",
+        "text": "Bitter as a landlord and twice as honest. Drink it before the gate, not after — after is how the Watch finds bodies.",
+        "choices": [
+          {
+            "text": "[Leave]",
+            "nextDialogueNodeId": "STEWARD_END"
+          }
+        ]
+      }
+    }
+  },
+  "kord": {
+    "npcId": "kord",
+    "rootNodeId": "KORD_01",
+    "nodes": {
+      "KORD_01": {
+        "id": "KORD_01",
+        "speaker": "Blacksmith Kord",
+        "speakerTitle": "Wayfarer's Rest Forge Master",
+        "text": "Keep your fingers clear of the quench trough, Shadowhand. Vaelor can spin palaces out of starlight and mirror-glass, but only cold-hammered steel stays sharp when the dream turns sour. Need an edge put on that blade, or boiled leather stitched into your cloak?",
+        "choices": [
+          {
+            "text": "[Hone Blade (+20% melee damage)]",
+            "nextDialogueNodeId": "KORD_SERVICES",
+            "actionTrigger": "STEWARD_UPGRADE_BLADE",
+            "actionPayload": "blade"
+          },
+          {
+            "text": "[Reinforce Cloak (+20 Max HP)]",
+            "nextDialogueNodeId": "KORD_SERVICES",
+            "actionTrigger": "STEWARD_UPGRADE_CLOAK",
+            "actionPayload": "cloak"
+          },
+          {
+            "text": "Why does fortress iron resist Vaelor's illusions?",
+            "nextDialogueNodeId": "KORD_LORE"
+          },
+          {
+            "text": "Later, smith.",
+            "nextDialogueNodeId": "KORD_END"
+          }
+        ]
+      },
+      "KORD_SERVICES": {
+        "id": "KORD_SERVICES",
+        "speaker": "Blacksmith Kord",
+        "speakerTitle": "Wayfarer's Rest Forge Master",
+        "text": "The bellows are hot and my whetstone doesn't care whose name is on the deed. Anything else for the anvil?",
+        "choices": [
+          {
+            "text": "[Hone Blade (+20% melee damage)]",
+            "nextDialogueNodeId": "KORD_SERVICES",
+            "actionTrigger": "STEWARD_UPGRADE_BLADE",
+            "actionPayload": "blade"
+          },
+          {
+            "text": "[Reinforce Cloak (+20 Max HP)]",
+            "nextDialogueNodeId": "KORD_SERVICES",
+            "actionTrigger": "STEWARD_UPGRADE_CLOAK",
+            "actionPayload": "cloak"
+          },
+          {
+            "text": "Tell me more about the iron in Veilkeep's walls.",
+            "nextDialogueNodeId": "KORD_LORE"
+          },
+          {
+            "text": "[Step away from the forge]",
+            "nextDialogueNodeId": "KORD_END"
+          }
+        ]
+      },
+      "KORD_LORE": {
+        "id": "KORD_LORE",
+        "speaker": "Blacksmith Kord",
+        "speakerTitle": "Wayfarer's Rest Forge Master",
+        "text": "Before the Duke locked the mountain in eighty winters of midnight, we forged the gatehouse iron from bog-ore and star-slag—unpolished, dull, and heavy enough to anchor a straying soul. Drive an Iron Nail into oak or stone and the phantasmagoria can't shift that timber by a hair's breadth. Even the clockwork sentries shudder when cold iron rings against brass.",
+        "choices": [
+          {
+            "text": "Good to know. Let's look at my gear.",
+            "nextDialogueNodeId": "KORD_01"
+          },
+          {
+            "text": "Thank you, Kord.",
+            "nextDialogueNodeId": "KORD_END"
+          }
+        ]
+      },
+      "KORD_END": {
+        "id": "KORD_END",
+        "speaker": "Blacksmith Kord",
+        "speakerTitle": "Wayfarer's Rest Forge Master",
+        "text": "Strike true, thief. Glass breaks louder when the steel is honest.",
+        "choices": []
+      }
+    }
+  },
+  "venn": {
+    "npcId": "venn",
+    "rootNodeId": "VENN_01",
+    "nodes": {
+      "VENN_01": {
+        "id": "VENN_01",
+        "speaker": "Alchemist Venn",
+        "speakerTitle": "Apothecary of the Rest",
+        "text": "Mind the amber phials—three drops of starlight mercury and a lungful of copper smoke will turn a fool's spleen into silver filigree. You look like someone heading back across the courtyard. Need tonics, a draught, or profitable work in the Alchemy Wing?",
+        "choices": [
+          {
+            "text": "[Buy portable Veil Tonic — 30 moons]",
+            "nextDialogueNodeId": "VENN_BOUGHT",
+            "actionTrigger": "STEWARD_BUY_TONIC",
+            "actionPayload": "30"
+          },
+          {
+            "text": "[Buy a healing draught — 25 moons]",
+            "nextDialogueNodeId": "VENN_BOUGHT",
+            "actionTrigger": "STEWARD_BUY_HEAL",
+            "actionPayload": "25"
+          },
+          {
+            "text": "Tell me about the contract for Vex's Office (AL3).",
+            "nextDialogueNodeId": "VENN_CONTRACT"
+          },
+          {
+            "text": "Nothing just now, apothecary.",
+            "nextDialogueNodeId": "VENN_END"
+          }
+        ]
+      },
+      "VENN_CONTRACT": {
+        "id": "VENN_CONTRACT",
+        "speaker": "Alchemist Venn",
+        "speakerTitle": "Apothecary of the Rest",
+        "text": "Master Alchemist Vex barricaded his private study in AL3 after his starlight distillate began boiling backward through the pipes. Slip through the Lab (AL1) and Reagent Storage (AL2), reach Vex's Office (AL3), and recover his unstable formula before the whole wing turns to vitriol. I'll pay 340 XP, 210 moons, and a flask of Sun Oil.",
+        "choices": [
+          {
+            "text": "[Accept Alchemy Wing Contract — Vex's Office (AL3)]",
+            "nextDialogueNodeId": "VENN_CONTRACT_ACCEPTED",
+            "actionTrigger": "ACCEPT_QUEST",
+            "actionPayload": "CONTRACT_ALCHEMY_WING"
+          },
+          {
+            "text": "Let me check your shelves first.",
+            "nextDialogueNodeId": "VENN_01"
+          }
+        ]
+      },
+      "VENN_CONTRACT_ACCEPTED": {
+        "id": "VENN_CONTRACT_ACCEPTED",
+        "speaker": "Alchemist Venn",
+        "speakerTitle": "Apothecary of the Rest",
+        "text": "Splendid. Enter through the Bell Tower passage into AL1, sweep AL2 for surviving reagents, and claim the ledger in Vex's Office (AL3). Do not inhale anything violet.",
+        "choices": [
+          {
+            "text": "Back to the apothecary counter.",
+            "nextDialogueNodeId": "VENN_01"
+          },
+          {
+            "text": "[Leave]",
+            "nextDialogueNodeId": "VENN_END"
+          }
+        ]
+      },
+      "VENN_BOUGHT": {
+        "id": "VENN_BOUGHT",
+        "speaker": "Alchemist Venn",
+        "speakerTitle": "Apothecary of the Rest",
+        "text": "Stoppered tight with beeswax and pitch. Keep it at your belt—dark corridors have a habit of collecting debts.",
+        "choices": [
+          {
+            "text": "Show me your shelves again.",
+            "nextDialogueNodeId": "VENN_01"
+          },
+          {
+            "text": "[Leave]",
+            "nextDialogueNodeId": "VENN_END"
+          }
+        ]
+      },
+      "VENN_END": {
+        "id": "VENN_END",
+        "speaker": "Alchemist Venn",
+        "speakerTitle": "Apothecary of the Rest",
+        "text": "Measure twice, Shadowhand. The fortress never forgives a spilled dram.",
+        "choices": []
+      }
+    }
+  },
+  "board": {
+    "npcId": "board",
+    "rootNodeId": "BOARD_01",
+    "nodes": {
+      "BOARD_01": {
+        "id": "BOARD_01",
+        "speaker": "Wayfarer's Contract Board",
+        "speakerTitle": "Shadow Syndicate Bounty Ledger",
+        "text": "Five wax-sealed contracts hang from brass pins beneath the tavern lantern—Syndicate reconnaissance across Veilkeep's deepest wings. Select a notice to pin the contract to your satchel.",
+        "choices": [
+          {
+            "text": "[Accept] Undercrypt Caves (U1–U4) — Echoes & Monk Tombs (300 XP, 180 Moons)",
+            "nextDialogueNodeId": "BOARD_ACCEPTED",
+            "actionTrigger": "ACCEPT_QUEST",
+            "actionPayload": "CONTRACT_UNDERCRYPT"
+          },
+          {
+            "text": "[Accept] Trophy Hall (TR1–TR4) — The Curator's Ledger (320 XP, 200 Moons)",
+            "nextDialogueNodeId": "BOARD_ACCEPTED",
+            "actionTrigger": "ACCEPT_QUEST",
+            "actionPayload": "CONTRACT_TROPHY_HALL"
+          },
+          {
+            "text": "[Accept] Prison Block (PB1–PB4) — Chains of the Abyss (350 XP, 220 Moons)",
+            "nextDialogueNodeId": "BOARD_ACCEPTED",
+            "actionTrigger": "ACCEPT_QUEST",
+            "actionPayload": "CONTRACT_PRISON_BREAK"
+          },
+          {
+            "text": "[Accept] Alchemy Lab (AL1–AL3) — Vex's Volatile Formula (340 XP, 210 Moons)",
+            "nextDialogueNodeId": "BOARD_ACCEPTED",
+            "actionTrigger": "ACCEPT_QUEST",
+            "actionPayload": "CONTRACT_ALCHEMY_WING"
+          },
+          {
+            "text": "[Accept] Star Chamber (AT1–AT3) — Chart the False Sky (360 XP, 240 Moons)",
+            "nextDialogueNodeId": "BOARD_ACCEPTED",
+            "actionTrigger": "ACCEPT_QUEST",
+            "actionPayload": "CONTRACT_ASTRONOMY_WING"
+          },
+          {
+            "text": "[Step away from the board]",
+            "nextDialogueNodeId": "BOARD_END"
+          }
+        ]
+      },
+      "BOARD_ACCEPTED": {
+        "id": "BOARD_ACCEPTED",
+        "speaker": "Wayfarer's Contract Board",
+        "speakerTitle": "Shadow Syndicate Bounty Ledger",
+        "text": "You unpin the sealed parchment and tuck it into your ledger. The Shadow Syndicate honors clean execution—and pays in silver moons upon wing completion.",
+        "choices": [
+          {
+            "text": "[Inspect another contract on the board]",
+            "nextDialogueNodeId": "BOARD_01"
+          },
+          {
+            "text": "[Close the board]",
+            "nextDialogueNodeId": "BOARD_END"
+          }
+        ]
+      },
+      "BOARD_END": {
+        "id": "BOARD_END",
+        "speaker": "Wayfarer's Contract Board",
+        "speakerTitle": "Shadow Syndicate Bounty Ledger",
+        "text": "The lantern guttering above the notices casts long shadows across the tavern floorboards.",
+        "choices": []
       }
     }
   }

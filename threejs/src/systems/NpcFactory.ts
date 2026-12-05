@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AssetLoader } from '../core/AssetLoader';
+import { createContactShadow } from './EnemyFactory';
 
 export type NpcPosition = THREE.Vector3 | { x: number; y?: number; z: number };
 
@@ -34,10 +35,12 @@ export interface NpcHandle {
 
 const NPC_MODEL_MAP: Record<string, string> = {
   sable: 'starlight_raven',
+  sable_raven: 'starlight_raven',
   orin: 'gatekeeper_orin',
   gatekeeper_orin: 'gatekeeper_orin',
   bartholomew: 'npc_steward_sterling',
   sterling: 'npc_steward_sterling',
+  steward: 'npc_steward_sterling',
   eldrin: 'npc_eldrin_starcarver',
   maren: 'npc_librarian_maren',
   eleanor: 'npc_lady_eleanor',
@@ -70,6 +73,12 @@ const ORIGIN_BONUS_STAT: Record<string, keyof PlayerStatBlock> = {
 function toVector3(position: NpcPosition): THREE.Vector3 {
   if (position instanceof THREE.Vector3) return position.clone();
   return new THREE.Vector3(position.x, position.y ?? 0, position.z);
+}
+
+function shortestAngleDelta(current: number, target: number): number {
+  let diff = (target - current + Math.PI) % (Math.PI * 2);
+  if (diff < 0) diff += Math.PI * 2;
+  return diff - Math.PI;
 }
 
 function resolveModelId(npcId: string): string {
@@ -175,6 +184,31 @@ export class NpcFactory {
     group.userData.modelId = modelId;
     group.userData.npcHandle = handle;
     group.userData.interactionRadius = 2.2;
+    group.userData.dynamic = true;
+
+    const contactShadow = createContactShadow(0.56);
+    contactShadow.position.y = pos.y - group.position.y + 0.028;
+    contactShadow.userData.dynamic = true;
+    group.add(contactShadow);
+
+    let hasPointLight = false;
+    group.traverse((child) => {
+      if ((child as THREE.PointLight).isPointLight) {
+        hasPointLight = true;
+      }
+    });
+    if (!hasPointLight) {
+      const modelHeight =
+        Number.isFinite(authoredBox.max.y) && Number.isFinite(authoredBox.min.y)
+          ? Math.max(0.4, authoredBox.max.y - authoredBox.min.y)
+          : 1.7;
+      const chestLocalY = pos.y - group.position.y + modelHeight * 0.68;
+      const fillLight = new THREE.PointLight(0xffcf7d, 0.75, 4.2);
+      fillLight.name = 'NpcWarmFillLight';
+      fillLight.position.set(0, chestLocalY, 0.45);
+      fillLight.userData.dynamic = true;
+      group.add(fillLight);
+    }
 
     if (scene) scene.add(group);
 
@@ -184,20 +218,37 @@ export class NpcFactory {
   static update(npc: NpcHandle, playerPosition: NpcPosition, dt: number): void {
     if (npc.mixer) npc.mixer.update(dt);
 
+    const safeDt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.1) : 0;
+    const maxStep = 4.5 * safeDt;
+    const smoothFactor = Math.min(1, safeDt * 8);
+
     const playerPos = toVector3(playerPosition);
     const npcPos = new THREE.Vector3();
     npc.group.getWorldPosition(npcPos);
     const distance = npcPos.distanceTo(playerPos);
-    if (distance > 2.2) return;
+    const inRange = distance <= 2.2;
 
-    const bones = [npc.headBone, npc.spineBone].filter(Boolean) as THREE.Bone[];
-    for (const bone of bones) {
-      const parent = bone.parent;
-      if (!parent) continue;
-      const localTarget = parent.worldToLocal(playerPos.clone());
-      const dir = localTarget.sub(bone.position).normalize();
-      const yaw = Math.atan2(dir.x, dir.z);
-      bone.rotation.y = yaw;
+    const bonePairs: Array<{ bone: THREE.Bone | null; maxYaw: number }> = [
+      { bone: npc.headBone, maxYaw: 1.15 },
+      { bone: npc.spineBone, maxYaw: 0.55 },
+    ];
+
+    for (const { bone, maxYaw } of bonePairs) {
+      if (!bone) continue;
+      let targetYaw = 0;
+      if (inRange) {
+        const parent = bone.parent;
+        if (!parent) continue;
+        const localTarget = parent.worldToLocal(playerPos.clone());
+        const dir = localTarget.sub(bone.position);
+        if (dir.lengthSq() > 1e-6) {
+          dir.normalize();
+          targetYaw = THREE.MathUtils.clamp(Math.atan2(dir.x, dir.z), -maxYaw, maxYaw);
+        }
+      }
+      const delta = shortestAngleDelta(bone.rotation.y, targetYaw);
+      const clampedStep = THREE.MathUtils.clamp(delta * smoothFactor, -maxStep, maxStep);
+      bone.rotation.y += clampedStep;
     }
   }
 

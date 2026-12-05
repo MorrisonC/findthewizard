@@ -154,6 +154,22 @@ export class IsometricCameraRig {
     this.updatePosition(dt, isMoving, isDodgeRolling);
   }
 
+  public setTargetSmooth(
+    x: number,
+    y: number,
+    z: number,
+    dt: number,
+    responsiveness: number = 11,
+    isMoving: boolean = false,
+    isDodgeRolling: boolean = false
+  ): void {
+    const alpha = 1 - Math.exp(-responsiveness * Math.max(0, dt));
+    this.target.x = THREE.MathUtils.lerp(this.target.x, x, alpha);
+    this.target.y = THREE.MathUtils.lerp(this.target.y, y, alpha);
+    this.target.z = THREE.MathUtils.lerp(this.target.z, z, alpha);
+    this.updatePosition(dt, isMoving, isDodgeRolling);
+  }
+
   public updateAspect(aspect: number): void {
     this.handleResize(aspect);
   }

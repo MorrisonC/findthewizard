@@ -18,7 +18,8 @@
     "e2e:autoplay": "node e2e/autoplay.spec.mjs",
     "e2e:autoplay:mobile": "node e2e/autoplay-mobile.spec.mjs",
     "e2e:autoplay:pacifist": "node e2e/autoplay-pacifist.spec.mjs",
-    "test:levels": "playwright test __tests__/levels.spec.ts"
+    "test:levels": "playwright test __tests__/levels.spec.ts",
+    "blender": "node ../tools/asset_pipeline/blender.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

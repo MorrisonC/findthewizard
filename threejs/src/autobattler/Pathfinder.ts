@@ -77,9 +77,8 @@ interface GridNode {
   parent: GridNode | null;
 }
 
-function key(ix: number, iz: number): number {
-  // 512-wide grid packing keeps keys unique for the small fortress rooms.
-  return iz * 512 + ix;
+function key(ix: number, iz: number, stride: number): number {
+  return iz * stride + ix;
 }
 
 function toWorld(ix: number, iz: number, bounds: Bounds, cell: number): Point {
@@ -93,12 +92,19 @@ function cellCount(bounds: Bounds, cell: number): { nx: number; nz: number } {
   };
 }
 
+/**
+ * Finds the geometrically nearest unblocked grid cell to `point`, breaking
+ * distance ties slightly in favour of `preferToward` so points inside walls or
+ * hedges snap out onto the room-facing side rather than behind the obstacle.
+ * Returns null if no walkable cell exists within the search radius.
+ */
 function nearestWalkableCell(
   point: Point,
   bounds: Bounds,
   cell: number,
   blocked: (x: number, z: number) => boolean,
-): { ix: number; iz: number } {
+  preferToward?: Point,
+): { ix: number; iz: number } | null {
   const { nx, nz } = cellCount(bounds, cell);
   const clampIx = (v: number): number => Math.min(nx - 1, Math.max(0, v));
   const clampIz = (v: number): number => Math.min(nz - 1, Math.max(0, v));
@@ -107,7 +113,18 @@ function nearestWalkableCell(
   if (!blocked(bounds.minX + (ix0 + 0.5) * cell, bounds.minZ + (iz0 + 0.5) * cell)) {
     return { ix: ix0, iz: iz0 };
   }
-  for (let ring = 1; ring <= 10; ring++) {
+
+  const maxRing = Math.min(Math.max(nx, nz), 16);
+  let best: { ix: number; iz: number } | null = null;
+  let bestScore = Infinity;
+  let bestDist = Infinity;
+
+  for (let ring = 1; ring <= maxRing; ring++) {
+    // Allow one small discretization margin so an obstacle centred between
+    // two grid columns can still snap onto the `preferToward`-facing side,
+    // without ever jumping across a thick wall to a far-away cell.
+    if (best && (ring - 1) * cell > bestDist + cell * 0.6) break;
+
     for (let dz = -ring; dz <= ring; dz++) {
       for (let dx = -ring; dx <= ring; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== ring) continue;
@@ -116,11 +133,252 @@ function nearestWalkableCell(
         if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) continue;
         const wx = bounds.minX + (ix + 0.5) * cell;
         const wz = bounds.minZ + (iz + 0.5) * cell;
-        if (!blocked(wx, wz)) return { ix, iz };
+        if (blocked(wx, wz)) continue;
+
+        const dist = Math.hypot(wx - point.x, wz - point.z);
+        const toward = preferToward ? Math.hypot(wx - preferToward.x, wz - preferToward.z) * 0.25 : 0;
+        const score = dist + toward;
+        if (score < bestScore) {
+          bestScore = score;
+          bestDist = dist;
+          best = { ix, iz };
+        }
       }
     }
   }
-  return { ix: ix0, iz: iz0 };
+  return best;
+}
+
+/**
+ * Resolves `point` to the nearest walkable grid centre if it falls inside an
+ * inflated obstacle. Returns `point` unchanged when already unblocked, or null
+ * if no walkable floor exists within range.
+ */
+export function findNearestWalkablePoint(
+  point: Point,
+  obstacles: readonly ObstacleRect[],
+  bounds: Bounds = DEFAULT_BOUNDS,
+  radius: number = DEFAULT_RADIUS,
+  cell: number = 0.5,
+  preferToward?: Point,
+): Point | null {
+  if (!isBlockedAt(point.x, point.z, obstacles, radius)) return { x: point.x, z: point.z };
+  const margin = Math.max(1.5, radius * 2 + cell);
+  const effectiveBounds: Bounds = {
+    minX: Math.min(bounds.minX, point.x - margin),
+    maxX: Math.max(bounds.maxX, point.x + margin),
+    minZ: Math.min(bounds.minZ, point.z - margin),
+    maxZ: Math.max(bounds.maxZ, point.z + margin),
+  };
+  const blocked = (x: number, z: number): boolean => isBlockedAt(x, z, obstacles, radius);
+  const found = nearestWalkableCell(point, effectiveBounds, cell, blocked, preferToward);
+  return found ? toWorld(found.ix, found.iz, effectiveBounds, cell) : null;
+}
+
+/**
+ * Collapses jagged 8-way grid waypoints into straight line-of-sight segments
+ * using greedy string-pulling from `start`. Always preserves the final
+ * waypoint when `rawPath` is non-empty.
+ */
+export function smoothPath(
+  start: Point,
+  rawPath: readonly Point[],
+  obstacles: readonly ObstacleRect[],
+  radius: number = DEFAULT_RADIUS,
+): Point[] {
+  if (rawPath.length === 0) return [];
+  if (rawPath.length === 1) return [{ x: rawPath[0].x, z: rawPath[0].z }];
+
+  const smoothed: Point[] = [];
+  let anchor: Point = start;
+  let index = 0;
+
+  while (index < rawPath.length) {
+    let furthest = -1;
+    for (let k = rawPath.length - 1; k >= index; k--) {
+      if (hasLineOfSight(anchor, rawPath[k], obstacles, radius)) {
+        furthest = k;
+        break;
+      }
+    }
+    if (furthest === -1) {
+      // `anchor` (e.g. start inside an obstacle margin) has no LOS even to
+      // `rawPath[index]`; step onto `rawPath[index]` to escape first.
+      furthest = index;
+    }
+    const wp = rawPath[furthest];
+    smoothed.push({ x: wp.x, z: wp.z });
+    anchor = wp;
+    index = furthest + 1;
+  }
+
+  return smoothed;
+}
+
+export interface SmoothSteeringOptions {
+  lookahead?: number;
+  turnRate?: number;
+  avoidRadius?: number;
+  arriveThreshold?: number;
+}
+
+/**
+ * Pure-pursuit steering along `waypoints` with local obstacle-edge clearance
+ * and turn-rate smoothing from `prevDir`.
+ */
+export function computeSmoothSteering(
+  pos: Point,
+  waypoints: readonly Point[],
+  prevDir: Point,
+  obstacles: readonly ObstacleRect[],
+  dt: number,
+  opts?: SmoothSteeringOptions,
+): { x: number; z: number; nextIndex: number } {
+  const arriveThreshold = opts?.arriveThreshold ?? 0.30;
+  const lookahead = opts?.lookahead ?? 1.4;
+  const turnRate = opts?.turnRate ?? 10;
+  const avoidRadius = opts?.avoidRadius ?? 0.72;
+
+  if (waypoints.length === 0) return { x: 0, z: 0, nextIndex: 0 };
+
+  let nextIndex = 0;
+  while (
+    nextIndex < waypoints.length &&
+    Math.hypot(waypoints[nextIndex].x - pos.x, waypoints[nextIndex].z - pos.z) <= arriveThreshold
+  ) {
+    nextIndex++;
+  }
+  if (nextIndex >= waypoints.length) {
+    return { x: 0, z: 0, nextIndex: waypoints.length };
+  }
+
+  // Pure-pursuit lookahead target along upcoming waypoint segments.
+  let remaining = lookahead;
+  let cursor: Point = pos;
+  let target: Point = waypoints[nextIndex];
+  for (let i = nextIndex; i < waypoints.length; i++) {
+    const wp = waypoints[i];
+    const segDx = wp.x - cursor.x;
+    const segDz = wp.z - cursor.z;
+    const segLen = Math.hypot(segDx, segDz);
+    if (segLen >= remaining && segLen > EPSILON) {
+      target = {
+        x: cursor.x + (segDx / segLen) * remaining,
+        z: cursor.z + (segDz / segLen) * remaining,
+      };
+      break;
+    }
+    remaining -= segLen;
+    cursor = wp;
+    target = wp;
+  }
+
+  let dirX = target.x - pos.x;
+  let dirZ = target.z - pos.z;
+  let dirLen = Math.hypot(dirX, dirZ);
+  if (dirLen <= EPSILON) {
+    dirX = waypoints[nextIndex].x - pos.x;
+    dirZ = waypoints[nextIndex].z - pos.z;
+    dirLen = Math.hypot(dirX, dirZ);
+  }
+  if (dirLen <= EPSILON) return { x: 0, z: 0, nextIndex };
+  dirX /= dirLen;
+  dirZ /= dirLen;
+
+  // Smooth tangential/repulsive clearance push near obstacle edges so the
+  // character slides around corners rather than bouncing backwards.
+  let avoidX = 0;
+  let avoidZ = 0;
+  for (const o of obstacles) {
+    const ehx = Math.max(0, o.hx - 0.1);
+    const ehz = Math.max(0, o.hz - 0.1);
+    const cx = Math.max(o.x - ehx, Math.min(pos.x, o.x + ehx));
+    const cz = Math.max(o.z - ehz, Math.min(pos.z, o.z + ehz));
+
+    let nx = pos.x - cx;
+    let nz = pos.z - cz;
+    let dist = Math.hypot(nx, nz);
+
+    if (dist < EPSILON) {
+      const penX = ehx - Math.abs(pos.x - o.x);
+      const penZ = ehz - Math.abs(pos.z - o.z);
+      if (penX < penZ) {
+        nx = pos.x >= o.x ? 1 : -1;
+        nz = 0;
+      } else {
+        nx = 0;
+        nz = pos.z >= o.z ? 1 : -1;
+      }
+      dist = 0;
+    } else {
+      nx /= dist;
+      nz /= dist;
+    }
+
+    if (dist >= avoidRadius) continue;
+
+    const strength = (avoidRadius - dist) / avoidRadius;
+    const intoWall = -(nx * dirX + nz * dirZ);
+
+    // Gentle outward push away from the edge.
+    const repelWeight = strength * 0.55;
+    avoidX += nx * repelWeight;
+    avoidZ += nz * repelWeight;
+
+    // Tangential slide around corners when desired heading points toward the obstacle.
+    if (intoWall > 0) {
+      let tx = dirX + intoWall * nx;
+      let tz = dirZ + intoWall * nz;
+      const tLen = Math.hypot(tx, tz);
+      if (tLen > 0.05) {
+        tx /= tLen;
+        tz /= tLen;
+      } else {
+        // Choose perpendicular tangent pointing toward the target side of the obstacle.
+        const perpX = -nz;
+        const perpZ = nx;
+        const side = (target.x - o.x) * perpX + (target.z - o.z) * perpZ >= 0 ? 1 : -1;
+        tx = perpX * side;
+        tz = perpZ * side;
+      }
+      const tangentWeight = strength * 0.65 * intoWall;
+      avoidX += tx * tangentWeight;
+      avoidZ += tz * tangentWeight;
+    }
+  }
+
+  let steerX = dirX + avoidX;
+  let steerZ = dirZ + avoidZ;
+  // Prevent obstacle clearance from reversing desired forward progress.
+  const forwardDot = steerX * dirX + steerZ * dirZ;
+  if (forwardDot < 0.15) {
+    steerX += dirX * (0.15 - forwardDot);
+    steerZ += dirZ * (0.15 - forwardDot);
+  }
+
+  const steerLen = Math.hypot(steerX, steerZ);
+  if (steerLen > EPSILON) {
+    steerX /= steerLen;
+    steerZ /= steerLen;
+  } else {
+    steerX = dirX;
+    steerZ = dirZ;
+  }
+
+  const prevLen = Math.hypot(prevDir.x, prevDir.z);
+  if (prevLen > 0.1) {
+    const px = prevDir.x / prevLen;
+    const pz = prevDir.z / prevLen;
+    const alpha = Math.min(1, turnRate * Math.max(0.008, dt));
+    const bx = px + (steerX - px) * alpha;
+    const bz = pz + (steerZ - pz) * alpha;
+    const bLen = Math.hypot(bx, bz);
+    if (bLen > EPSILON) {
+      return { x: bx / bLen, z: bz / bLen, nextIndex };
+    }
+  }
+
+  return { x: steerX, z: steerZ, nextIndex };
 }
 
 /**
@@ -128,6 +386,8 @@ function nearestWalkableCell(
  *
  * Returns an empty array when the goal is already within `arriveRadius`.
  * Returns a single point when a straight line is clear.
+ * Safely snaps `start` and `goal` to the nearest walkable cell when either
+ * falls inside an inflated obstacle margin (e.g. near hedges, pillars or walls).
  */
 export function findPath(
   start: Point,
@@ -141,6 +401,7 @@ export function findPath(
   if (Math.hypot(goal.x - start.x, goal.z - start.z) <= arriveRadius) return [];
   if (hasLineOfSight(start, goal, obstacles, radius)) return [{ x: goal.x, z: goal.z }];
 
+  const margin = Math.max(1.5, radius * 2 + cell);
   if (
     start.x < bounds.minX || start.x > bounds.maxX ||
     goal.x < bounds.minX || goal.x > bounds.maxX ||
@@ -148,17 +409,19 @@ export function findPath(
     goal.z < bounds.minZ || goal.z > bounds.maxZ
   ) {
     bounds = {
-      minX: Math.min(bounds.minX, start.x - 1, goal.x - 1),
-      maxX: Math.max(bounds.maxX, start.x + 1, goal.x + 1),
-      minZ: Math.min(bounds.minZ, start.z - 1, goal.z - 1),
-      maxZ: Math.max(bounds.maxZ, start.z + 1, goal.z + 1),
+      minX: Math.min(bounds.minX, start.x - margin, goal.x - margin),
+      maxX: Math.max(bounds.maxX, start.x + margin, goal.x + margin),
+      minZ: Math.min(bounds.minZ, start.z - margin, goal.z - margin),
+      maxZ: Math.max(bounds.maxZ, start.z + margin, goal.z + margin),
     };
   }
 
   const blocked = (x: number, z: number): boolean => isBlockedAt(x, z, obstacles, radius);
   const { nx, nz } = cellCount(bounds, cell);
-  const startCell = nearestWalkableCell(start, bounds, cell, blocked);
-  const goalCell = nearestWalkableCell(goal, bounds, cell, blocked);
+  const stride = nx + 1;
+  const startCell = nearestWalkableCell(start, bounds, cell, blocked, goal);
+  const goalCell = nearestWalkableCell(goal, bounds, cell, blocked, start);
+  if (!startCell || !goalCell) return [];
 
   const open = new Map<number, GridNode>();
   const closed = new Set<number>();
@@ -169,7 +432,7 @@ export function findPath(
     f: Math.hypot(goalCell.ix - startCell.ix, goalCell.iz - startCell.iz),
     parent: null,
   };
-  open.set(key(startNode.ix, startNode.iz), startNode);
+  open.set(key(startNode.ix, startNode.iz, stride), startNode);
 
   const neighbours: [number, number, number][] = [
     [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
@@ -183,9 +446,10 @@ export function findPath(
       if (!current || node.f < current.f || (node.f === current.f && node.g < current.g)) current = node;
     }
     if (!current) break;
-    const currentKey = key(current.ix, current.iz);
+    const currentKey = key(current.ix, current.iz, stride);
     if (current.ix === goalCell.ix && current.iz === goalCell.iz) {
-      return reconstruct(current, bounds, cell, goal, obstacles, radius);
+      const rawPath = reconstructRawPath(current, bounds, cell, goal, obstacles, radius);
+      return smoothPath(start, rawPath, obstacles, radius);
     }
     open.delete(currentKey);
     closed.add(currentKey);
@@ -205,7 +469,7 @@ export function findPath(
         const qz = bounds.minZ + (current.iz + dz + 0.5) * cell;
         if (blocked(ox, oz) || blocked(qx, qz)) continue;
       }
-      const nk = key(ix, iz);
+      const nk = key(ix, iz, stride);
       if (closed.has(nk)) continue;
       const g = current.g + cost;
       const h = Math.hypot(goalCell.ix - ix, goalCell.iz - iz);
@@ -218,7 +482,7 @@ export function findPath(
   return [];
 }
 
-function reconstruct(
+function reconstructRawPath(
   node: GridNode,
   bounds: Bounds,
   cell: number,
@@ -235,24 +499,13 @@ function reconstruct(
   raw.reverse();
   if (raw.length === 0) return [];
 
-  // Greedy string-pulling so the player cuts corners instead of zig-zagging.
-  const smoothed: Point[] = [];
-  let anchor = 0;
-  smoothed.push(raw[0]);
-  for (let i = 1; i < raw.length - 1; i++) {
-    if (!hasLineOfSight(raw[anchor], raw[i + 1], obstacles, radius)) {
-      smoothed.push(raw[i]);
-      anchor = i;
-    }
-  }
-  if (raw.length > 1) smoothed.push(raw[raw.length - 1]);
-
   // If the exact goal is reachable from the final cell, finish on it so the
   // automaton lands precisely on pickups and levers.
-  const last = smoothed[smoothed.length - 1];
-  if (last && hasLineOfSight(last, goal, obstacles, radius)) smoothed.push({ x: goal.x, z: goal.z });
-  if (smoothed.length > 2) smoothed.shift();
-  return smoothed;
+  const last = raw[raw.length - 1];
+  if (last && hasLineOfSight(last, goal, obstacles, radius)) {
+    raw.push({ x: goal.x, z: goal.z });
+  }
+  return raw;
 }
 
 /**

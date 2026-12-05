@@ -6,15 +6,16 @@ import {
   STUCK_TICK_LIMIT,
   type AutoplayHost,
 } from '../src/systems/AutoplayController';
-import { CAMPAIGN_ORDER, SCENE_PLANS, type AutoProgressState } from '../src/autobattler/Campaign';
-import { DEFAULT_BOUNDS, findPath, type ObstacleRect } from '../src/autobattler/Pathfinder';
+import { CAMPAIGN_ORDER, SCENE_PLANS, planRoute, type AutoProgressState } from '../src/autobattler/Campaign';
+import { FORTRESS_EXITS, doorRequirementsMet } from '../src/data/doorGraph';
+import { DEFAULT_BOUNDS, findPath, isBlockedAt, type Bounds, type ObstacleRect } from '../src/autobattler/Pathfinder';
 
 /**
  * A scripted stand-in for the game. It models just enough of the fortress to
  * exercise the controller: a position that only moves when the bot "walks",
  * a door graph, and a task list per room.
  */
-class FakeHost implements AutoplayHost {
+export class FakeHost implements AutoplayHost {
   scene = 'S00';
   position = { x: 0, y: 0.6, z: 0 };
   inventory = new Set<string>();
@@ -36,6 +37,7 @@ class FakeHost implements AutoplayHost {
   attacks = 0;
   brands: string[] = [];
   blocked = false;
+  onLifecycleChange?: (running: boolean) => void;
 
   getSceneId(): string {
     return this.scene;
@@ -444,6 +446,15 @@ describe('AutoplayController — dialogue and combat', () => {
     expect(host.attacks).toBe(0);
     expect(controller.running).toBe(true);
   });
+  it('notifies host onLifecycleChange when starting and stopping (VK-P8-005)', () => {
+    const host = new FakeHost();
+    const events: boolean[] = [];
+    host.onLifecycleChange = (running: boolean) => events.push(running);
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'mvp_slice', speedMultiplier: 2 });
+    controller.stop();
+    expect(events).toEqual([true, false]);
+  });
 });
 
 describe('Pathfinder contract used by the controller', () => {
@@ -465,5 +476,194 @@ describe('Pathfinder contract used by the controller', () => {
       { x: -1.2, z: 0, hx: 0.4, hz: 6 },
     ];
     expect(findPath({ x: 0, z: 0 }, { x: 4, z: 4 }, obstacles, DEFAULT_BOUNDS)).toHaveLength(0);
+  });
+
+  it('recovers when start or target sits slightly inside an inflated collider', () => {
+    const wall: ObstacleRect = { x: -5.5, z: 0, hx: 0.45, hz: 4.0 };
+    const start = { x: -4.75, z: 0 };
+    const target = { x: 0, z: -4.2 };
+    expect(isBlockedAt(start.x, start.z, [wall])).toBe(true);
+    const path = findPath(start, target, [wall], DEFAULT_BOUNDS);
+    expect(path.length).toBeGreaterThan(0);
+    expect(isBlockedAt(path[0].x, path[0].z, [wall])).toBe(false);
+  });
+});
+
+/**
+ * Graph-backed host using the real FORTRESS_EXITS table and physical door
+ * transitions so we can verify multi-room optional-scene routing end-to-end.
+ */
+class GraphFakeHost extends FakeHost {
+  boundsByScene: Record<string, Bounds> = {};
+  obstaclesByScene: Record<string, ObstacleRect[]> = {};
+  transitions: string[] = [];
+  exitTriggerRadius = 0.65;
+  lastExitFrom: string | null = null;
+  lastExitBlockTicks = 0;
+
+  override getObstacles(): readonly ObstacleRect[] {
+    return this.obstaclesByScene[this.scene] ?? this.obstacles;
+  }
+
+  getBounds(): Bounds {
+    return this.boundsByScene[this.scene] ?? DEFAULT_BOUNDS;
+  }
+
+  override planRoute(from: string, to: string): string[] | null {
+    return planRoute(from, to, FORTRESS_EXITS, (door) =>
+      doorRequirementsMet(door.requires ?? [], this.inventory, this.solvedPuzzles, this.abilities),
+    );
+  }
+
+  override doorAt(sceneId: string, to: string): { x: number; z: number } | null {
+    const door = (FORTRESS_EXITS[sceneId] ?? []).find((d) => d.to === to);
+    if (!door) return null;
+    return { x: door.x, z: door.z };
+  }
+
+  override navigate(x: number, z: number, arriveRadius: number): boolean {
+    const arrived = super.navigate(x, z, arriveRadius);
+    if (this.lastExitBlockTicks > 0) this.lastExitBlockTicks--;
+    // Mirror main.ts checkExits(): ignore the reciprocal door while the
+    // anti-ping-pong timer is active, then trigger the first unlocked exit.
+    for (const door of FORTRESS_EXITS[this.scene] ?? []) {
+      if (this.lastExitBlockTicks > 0 && door.to === this.lastExitFrom) continue;
+      if (!doorRequirementsMet(door.requires, this.inventory, this.solvedPuzzles, this.abilities)) continue;
+      if (Math.hypot(door.x - this.position.x, door.z - this.position.z) <= this.exitTriggerRadius) {
+        this.transitions.push(`${this.scene}->${door.to}`);
+        this.lastExitFrom = this.scene;
+        this.lastExitBlockTicks = 240;
+        this.scene = door.to;
+        this.position = { x: 0, y: 0.6, z: 2.0 };
+        break;
+      }
+    }
+    return arrived;
+  }
+}
+
+describe('AutoplayController — optional scenes & MZ1 routing (VK-P8-008)', () => {
+  it('visits and exits MZ1 cleanly to advance to GH2 without stalling or filing stuck bugs', () => {
+    const host = new GraphFakeHost();
+    // Complete everything prior to MZ1 so GH1 -> MZ1 -> GH1 -> GH2 is the live path.
+    for (const id of ['S00', 'OW1', 'OW9', 'GH1']) {
+      host.visited.add(id);
+      host.finishRoom(id);
+    }
+    host.scene = 'MZ1';
+    host.position = { x: 0, y: 0.6, z: 2.0 };
+    // Model MZ1's actual hedge rows, north arch pillars, and ambient hedge stalkers.
+    host.obstaclesByScene.MZ1 = [
+      { x: -5.5, z: -3, hx: 0.45, hz: 2.0 },
+      { x: 5.5, z: -3, hx: 0.45, hz: 2.0 },
+      { x: -2.1, z: -3.5, hx: 0.48, hz: 0.5 },
+      { x: 2.1, z: -3.5, hx: 0.48, hz: 0.5 },
+    ];
+    host.guards.MZ1 = [
+      { x: -5.5, z: -3 },
+      { x: 5.5, z: 4 },
+    ];
+    // Simulate a brief anti-ping-pong exit cooldown on entry from GH1.
+    host.lastExitFrom = 'GH1';
+    host.lastExitBlockTicks = 45;
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign', speedMultiplier: 4 });
+    runTicks(controller, 300);
+
+    expect(host.visited.has('MZ1')).toBe(true);
+    expect(host.cleared.has('MZ1')).toBe(true);
+    expect(host.transitions).toContain('MZ1->GH1');
+    expect(host.scene).toBe('GH2');
+    expect(controller.bugsFound).toHaveLength(0);
+    expect(controller.getStatus().lastError).toBeNull();
+  });
+
+  it('marks empty-task optional scenes cleared on entry and routes cleanly out of each', () => {
+    const optionalCases: Array<{
+      scene: string;
+      prereqs: string[];
+      expectedFirstHop: string;
+    }> = [
+      { scene: 'OW9', prereqs: ['S00', 'OW1'], expectedFirstHop: 'OW9->OW1' },
+      { scene: 'MZ1', prereqs: ['S00', 'OW1', 'OW9', 'GH1'], expectedFirstHop: 'MZ1->GH1' },
+      {
+        scene: 'WR1',
+        prereqs: ['S00', 'OW1', 'OW9', 'GH1', 'MZ1', 'GH2', 'GH3'],
+        expectedFirstHop: 'WR1->S00',
+      },
+      {
+        scene: 'JC1',
+        prereqs: ['S00', 'OW1', 'OW9', 'GH1', 'MZ1', 'GH2', 'GH3', 'WR1', 'HM1', 'CR1', 'MS3', 'B1', 'SQ1'],
+        expectedFirstHop: 'JC1->SQ1',
+      },
+      {
+        scene: 'RC9',
+        prereqs: CAMPAIGN_ORDER.slice(0, CAMPAIGN_ORDER.indexOf('RC9')),
+        expectedFirstHop: 'RC9->RC1',
+      },
+    ];
+
+    for (const tc of optionalCases) {
+      const host = new GraphFakeHost();
+      for (const id of tc.prereqs) {
+        host.visited.add(id);
+        host.finishRoom(id);
+      }
+      host.scene = tc.scene;
+      host.position = { x: 0, y: 0.6, z: 0 };
+
+      const controller = new AutoplayController(host);
+      controller.start({ mode: 'full_campaign', speedMultiplier: 4 });
+      runTicks(controller, 120);
+
+      expect(host.visited.has(tc.scene), `${tc.scene} visited`).toBe(true);
+      expect(host.cleared.has(tc.scene), `${tc.scene} cleared`).toBe(true);
+      expect(host.transitions, `${tc.scene} exit hop`).toContain(tc.expectedFirstHop);
+      expect(controller.bugsFound, `${tc.scene} stuck bugs`).toHaveLength(0);
+      expect(controller.getStatus().lastError, `${tc.scene} lastError`).toBeNull();
+    }
+  });
+
+  it('does not stall in MZ1 when GH2 is still gated behind ITEM_IRON_NAIL', () => {
+    const host = new GraphFakeHost();
+    host.visited.add('S00');
+    host.finishRoom('S00');
+    host.visited.add('OW9');
+    host.visited.add('GH1');
+    host.finishRoom('GH1');
+    // Entered MZ1 before collecting ITEM_IRON_NAIL from OW1: GH2 is locked, OW1 is reachable!
+    host.scene = 'MZ1';
+    host.position = { x: 0, y: 0.6, z: 2.0 };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign', speedMultiplier: 4 });
+    runTicks(controller, 150);
+
+    expect(host.transitions).toContain('MZ1->GH1');
+    expect(controller.getStatus().lastError).toBeNull();
+    expect(controller.bugsFound).toHaveLength(0);
+  });
+
+  it('skips gated WR1 in pacifist_shadowhand mode instead of stalling on no-route', () => {
+    const host = new GraphFakeHost();
+    for (const id of ['S00', 'OW1', 'OW9', 'GH1', 'MZ1', 'GH2']) {
+      host.visited.add(id);
+      host.finishRoom(id);
+    }
+    // In GH3 with pacifist_shadowhand, the captain clear is skipped so ITEM_GATEHOUSE_KEY is missing.
+    host.scene = 'GH3';
+    host.visited.add('GH3');
+    host.position = { x: 0, y: 0.6, z: 2.0 };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'pacifist_shadowhand', speedMultiplier: 4 });
+    runTicks(controller, 150);
+
+    // Must skip gated WR1 and route directly into HM1 instead of idling with no-route:GH3->WR1.
+    expect(host.transitions).toContain('GH3->HM1');
+    expect(host.scene).toBe('HM1');
+    expect(controller.getStatus().lastError).toBeNull();
+    expect(controller.bugsFound).toHaveLength(0);
   });
 });

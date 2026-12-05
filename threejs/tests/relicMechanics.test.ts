@@ -1,9 +1,13 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { TruthLensSystem, EchoBellSystem, EscherGravitySystem, type AcousticTarget } from '../src/systems/RelicMechanics';
 import { BossVaelorEncounter, VAELOR_ENDINGS } from '../src/character/BossVaelorEncounter';
 
 describe('RelicMechanics', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe('TruthLensSystem', () => {
     it('toggles uTruthLensActive and dissolves illusory walls', () => {
       const lens = new TruthLensSystem();
@@ -34,6 +38,52 @@ describe('RelicMechanics', () => {
       lens.setActive(false);
       expect(decoyMat.emissiveIntensity).toBe(0.0);
     });
+
+    it('clears registered illusory and decoy objects on room change', () => {
+      const lens = new TruthLensSystem();
+      const wallMat = new THREE.MeshStandardMaterial({ opacity: 1.0 });
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(), wallMat);
+      const decoyMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissiveIntensity: 0.0 });
+      const decoy = new THREE.Mesh(new THREE.BoxGeometry(), decoyMat);
+
+      lens.registerIllusoryObject(wall);
+      lens.registerDecoyObject(decoy);
+      lens.clearSceneObjects();
+
+      lens.setActive(true);
+      expect(wallMat.opacity).toBe(1.0);
+      expect(decoyMat.emissive.getHex()).toBe(0x000000);
+      expect(decoyMat.emissiveIntensity).toBe(0.0);
+      lens.dispose();
+    });
+
+    it('guards overlapping phaseThroughMirror transitions and cleans up on dispose', () => {
+      vi.useFakeTimers();
+      const lens = new TruthLensSystem();
+      const player = new THREE.Group();
+      player.position.set(0, 0, 0);
+      const mirror = new THREE.Object3D();
+      let completions = 0;
+
+      lens.phaseThroughMirror(player, mirror, () => { completions += 1; });
+      // Overlapping call while phasing should be ignored
+      lens.phaseThroughMirror(player, mirror, () => { completions += 1; });
+
+      vi.advanceTimersByTime(400);
+      expect(completions).toBe(1);
+      expect(player.position.z).toBeCloseTo(2.8, 5);
+
+      // Starting another phase and disposing mid-way cancels cleanly
+      const startZ = player.position.z;
+      lens.phaseThroughMirror(player, mirror, () => { completions += 1; });
+      vi.advanceTimersByTime(48);
+      lens.dispose();
+      const posAfterDispose = player.position.z;
+      expect(posAfterDispose).toBeGreaterThan(startZ);
+      vi.advanceTimersByTime(400);
+      expect(player.position.z).toBe(posAfterDispose);
+      expect(completions).toBe(1);
+    });
   });
 
   describe('EchoBellSystem', () => {
@@ -55,6 +105,33 @@ describe('RelicMechanics', () => {
       expect(ring).toBeTruthy();
       expect(hitCalled).toBe(true);
       expect(enemyPos.x).toBeGreaterThan(4.0); // pushed back by 3.5m
+    });
+
+    it('handles zero-distance spectral enemy pushback without NaN and clears active rings', () => {
+      const scene = new THREE.Scene();
+      const bell = new EchoBellSystem();
+      const enemyPos = new THREE.Vector3(1, 0, -2);
+      let hitCalled = false;
+      const targets: AcousticTarget[] = [
+        {
+          id: 'wraith_zero',
+          position: enemyPos,
+          type: 'spectral_enemy',
+          onHit: () => { hitCalled = true; },
+        },
+      ];
+
+      bell.emitAcousticRing(scene, new THREE.Vector3(1, 0, -2), targets);
+      expect(hitCalled).toBe(true);
+      expect(Number.isFinite(enemyPos.x)).toBe(true);
+      expect(Number.isFinite(enemyPos.y)).toBe(true);
+      expect(Number.isFinite(enemyPos.z)).toBe(true);
+      expect(enemyPos.x).toBeCloseTo(1, 5);
+      expect(enemyPos.z).toBeCloseTo(1.5, 5); // pushed +3.5 along fallback (0, 0, 1)
+
+      expect(scene.children.length).toBe(1);
+      bell.clear();
+      expect(scene.children.length).toBe(0);
     });
 
     it('activates resonant switches within range', () => {
@@ -81,6 +158,43 @@ describe('RelicMechanics', () => {
       expect(gravity.isAnchored).toBe(false);
       gravity.pinIronNail('RC1');
       expect(gravity.isAnchored).toBe(true);
+    });
+
+    it('rotates camera roll to exact startRoll + Math.PI / 2 and guards concurrent flips', () => {
+      vi.useFakeTimers();
+      const gravity = new EscherGravitySystem();
+      const camera = new THREE.PerspectiveCamera();
+      const startRoll = 0.25;
+      camera.rotation.z = startRoll;
+      const rig = { camera, roll: startRoll };
+      let completions = 0;
+
+      gravity.activateGravityAnchor(rig, () => { completions += 1; });
+      // Concurrent flip while transitioning must be ignored
+      gravity.activateGravityAnchor(rig, () => { completions += 1; });
+
+      vi.advanceTimersByTime(160);
+      expect(camera.rotation.z).toBeGreaterThan(startRoll);
+      expect(camera.rotation.z).toBeLessThan(startRoll + Math.PI / 2);
+
+      vi.advanceTimersByTime(400);
+      expect(completions).toBe(1);
+      expect(camera.rotation.z).toBeCloseTo(startRoll + Math.PI / 2, 6);
+      expect(rig.roll).toBeCloseTo(startRoll + Math.PI / 2, 6);
+      expect(gravity.currentGravityVector.x).toBeCloseTo(9.81, 5);
+      expect(gravity.currentGravityVector.y).toBeCloseTo(0, 5);
+      expect(gravity.isAnchored).toBe(true);
+
+      // Dispose mid-transition cancels interval cleanly
+      const midStartRoll = camera.rotation.z;
+      gravity.activateGravityAnchor(rig, () => { completions += 1; });
+      vi.advanceTimersByTime(64);
+      gravity.dispose();
+      const frozenRoll = camera.rotation.z;
+      expect(frozenRoll).toBeGreaterThan(midStartRoll);
+      vi.advanceTimersByTime(500);
+      expect(camera.rotation.z).toBe(frozenRoll);
+      expect(completions).toBe(1);
     });
   });
 });

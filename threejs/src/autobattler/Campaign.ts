@@ -56,9 +56,9 @@ export interface AutoProgressState {
 /** Shortest sensible order that respects every gameplay gate. */
 export const CAMPAIGN_ORDER: readonly string[] = [
   // Prologue + the gatehouse run (unlocks Mirror Phase in HM1).
-  'S00', 'OW1', 'GH1', 'GH2', 'GH3', 'WR1', 'HM1',
+  'S00', 'OW1', 'OW9', 'GH1', 'MZ1', 'GH2', 'GH3', 'WR1', 'HM1',
   // Side wings reachable from the courtyard / outer wards / gatehouse.
-  'CR1', 'MS3', 'B1', 'SQ1', 'GH4', 'BT1',
+  'CR1', 'MS3', 'B1', 'SQ1', 'JC1', 'GH4', 'BT1',
   'U1', 'U2', 'U3', 'U4',
   'TR1', 'TR2', 'TR3', 'TR4',
   'AT1', 'AT2', 'AT3',
@@ -67,7 +67,7 @@ export const CAMPAIGN_ORDER: readonly string[] = [
   'RG1', 'RG2', 'RG3', 'RG4',
   'VR1', 'VR2', 'VR3',
   'RS1', 'RS2', 'RS3', 'RS4', 'RS5', 'RS6',
-  'RC1',
+  'RC1', 'RC9',
   // Main storyline finale (feeds off AG1 and MH1).
   'BQ1', 'AG1', 'MH1', 'CO1', 'CO3',
   'SAN1',
@@ -78,7 +78,7 @@ export const SCENE_PLANS: Record<string, ScenePlan> = {
     sceneId: 'S00',
     title: 'The Approach & Sunken Courtyard',
     tasks: [
-      { id: 's00:sable', kind: 'talk', npc: 'sable', label: 'Speak with the Starlight Raven', x: -2.5, z: -4.8, radius: 1.8 },
+      { id: 's00:sable', kind: 'talk', npc: 'sable', label: 'Speak with the Starlight Raven', x: -2.4, z: -2.0, radius: 1.8 },
     ],
   },
   OW1: {
@@ -107,7 +107,7 @@ export const SCENE_PLANS: Record<string, ScenePlan> = {
     tasks: [
       {
         id: 'gh2:mirror', kind: 'solve', puzzle: 'PUZZLE_MIRROR_LOCK',
-        label: 'Shatter the Mirror Lock', x: 0, z: -1.4, radius: 1.9,
+        label: 'Shatter the Mirror Lock', x: 3.4, z: -2.0, radius: 2.0,
         requires: ['ITEM_IRON_NAIL'],
       },
     ],
@@ -193,7 +193,7 @@ export const SCENE_PLANS: Record<string, ScenePlan> = {
   U3: {
     sceneId: 'U3',
     title: 'Undercrypt — Echo Chamber',
-    tasks: [{ id: 'u3:echo', kind: 'solve', puzzle: 'PUZZLE_ECHO_CHAMBER', label: 'Resonate the Echo Bell', x: 0, z: -1.5, radius: 1.6 }],
+    tasks: [{ id: 'u3:echo', kind: 'solve', puzzle: 'PUZZLE_ECHO_CHAMBER', label: 'Resonate the Echo Bell', x: 3.4, z: -2.0, radius: 2.0 }],
   },
   U4: {
     sceneId: 'U4',
@@ -349,6 +349,26 @@ export const SCENE_PLANS: Record<string, ScenePlan> = {
     title: "Wayfarer's Rest",
     tasks: [],
   },
+  MZ1: {
+    sceneId: 'MZ1',
+    title: 'Arcane Hedge Maze',
+    tasks: [],
+  },
+  OW9: {
+    sceneId: 'OW9',
+    title: 'Orrery of Last Light',
+    tasks: [],
+  },
+  RC9: {
+    sceneId: 'RC9',
+    title: 'Tumbling Chamber',
+    tasks: [],
+  },
+  JC1: {
+    sceneId: 'JC1',
+    title: "Jester's Court",
+    tasks: [],
+  },
 };
 
 export const FINALE_SCENE = 'S00';
@@ -394,6 +414,11 @@ export function taskReady(task: AutoTask, state: AutoProgressState): boolean {
   return (task.requires ?? []).every((req) => requirementMet(req, state));
 }
 
+export function isEmptyScenePlan(sceneId: string): boolean {
+  const plan = SCENE_PLANS[sceneId];
+  return !!plan && plan.tasks.length === 0;
+}
+
 export function scenePlanDone(sceneId: string, state: AutoProgressState): boolean {
   const plan = SCENE_PLANS[sceneId];
   if (!plan) return true;
@@ -417,13 +442,24 @@ export function nextPendingTask(sceneId: string, state: AutoProgressState): Auto
  * still campaign goals the first time: the automaton has to physically cross
  * them, which is how it reaches the rooms beyond. Without the visit check the
  * planner would BFS straight past those corridors and leave them unexplored.
+ *
+ * When `canReach` is provided, currently unreachable gated scenes are skipped
+ * in favour of the first reachable scene that still needs work; if none are
+ * reachable, the first pending scene is returned as a fallback so callers can
+ * report the missing route.
  */
-export function nextGoal(state: AutoProgressState): string | null {
+export function nextGoal(
+  state: AutoProgressState,
+  canReach?: (sceneId: string) => boolean,
+): string | null {
+  let fallback: string | null = null;
   for (const sceneId of CAMPAIGN_ORDER) {
-    if (!state.visited.has(sceneId)) return sceneId;
-    if (!scenePlanDone(sceneId, state)) return sceneId;
+    const needsWork = !state.visited.has(sceneId) || !scenePlanDone(sceneId, state);
+    if (!needsWork) continue;
+    if (!canReach || canReach(sceneId)) return sceneId;
+    if (!fallback) fallback = sceneId;
   }
-  return null;
+  return fallback;
 }
 
 export function completedTaskCount(state: AutoProgressState): number {

@@ -23,6 +23,7 @@
 import {
   CAMPAIGN_ORDER,
   SCENE_PLANS,
+  isEmptyScenePlan,
   taskDone,
   taskReady,
   type AutoProgressState,
@@ -119,6 +120,8 @@ export interface AutoplayHost {
   nudge(): void;
   getBounds?(): Bounds;
   setSpeedMultiplier(multiplier: number): void;
+  /** Optional hook fired whenever the controller starts or stops. */
+  onLifecycleChange?(running: boolean): void;
   toast(message: string): void;
   questState(): { active: string[]; completed: string[]; total: number };
 }
@@ -215,6 +218,7 @@ export class AutoplayController {
     this.actionTimer = 0;
     this.ticks = 0;
     this.host.setSpeedMultiplier(speed);
+    this.host.onLifecycleChange?.(true);
     this.host.toast(`Autoplay engaged — ${mode.replace(/_/g, ' ')} at ${speed}x.`);
     return true;
   }
@@ -228,6 +232,7 @@ export class AutoplayController {
     this.focusScene = null;
     this.host.setInput(0, 0);
     this.host.setSpeedMultiplier(1);
+    this.host.onLifecycleChange?.(false);
     this.host.toast('Autoplay disengaged — manual control restored.');
   }
 
@@ -334,8 +339,10 @@ export class AutoplayController {
     const guard = this.host.nearestGuard();
     const pacifist = this.mode === 'pacifist_shadowhand';
 
-    // A room is "cleared" for campaign purposes once nothing hostile remains.
-    if (!guard) this.host.markCleared(scene);
+    // A room is "cleared" for campaign purposes once nothing hostile remains,
+    // or immediately on entry for empty-task optional/corridor scenes (MZ1,
+    // OW9, RC9, JC1, WR1, etc.) so ambient guards never stall campaign routing.
+    if (!guard || isEmptyScenePlan(scene)) this.host.markCleared(scene);
 
     const pending = this.selectTask(scene, state);
 
@@ -459,7 +466,7 @@ export class AutoplayController {
     if (this.focusScene && this.planDone(this.focusScene, state)) this.focusScene = null;
     if (this.forcedScene === scene) this.forcedScene = null;
 
-    const destination = this.forcedScene ?? this.focusScene ?? this.nextGoalScene(state);
+    const destination = this.forcedScene ?? this.focusScene ?? this.nextGoalScene(state, scene);
     if (!destination) {
       this.finish('all campaign work complete');
       return;
@@ -487,9 +494,31 @@ export class AutoplayController {
     }
 
     const approach = doorApproachPoint(door, { x: 0, z: 0 }, 0.8);
-    if (!this.ensureReachable(approach.x, approach.z)) return;
+    const here = this.host.getPosition();
+    const doorDist = Math.hypot(door.x - here.x, door.z - here.z);
+    const approachDist = Math.hypot(door.x - approach.x, door.z - approach.z);
 
-    const arrived = this.host.navigate(approach.x, approach.z, 0.22, dt);
+    // Once already inside the doorway staging zone, push straight into the
+    // trigger instead of turning backward toward `approach` (prevents doorway
+    // oscillation while waiting out exit cooldowns in single-exit rooms).
+    if (doorDist <= approachDist + 0.22) {
+      this.lastError = null;
+      this.sampleWatchdog(false);
+      this.host.navigate(door.x, door.z, 0.1, dt);
+      return;
+    }
+
+    let targetApproach = approach;
+    if (!this.isWalkableTo(targetApproach.x, targetApproach.z)) {
+      const deeper = doorApproachPoint(door, { x: 0, z: 0 }, 1.25);
+      if (this.isWalkableTo(deeper.x, deeper.z)) {
+        targetApproach = deeper;
+      } else if (!this.ensureReachable(approach.x, approach.z)) {
+        return;
+      }
+    }
+
+    const arrived = this.host.navigate(targetApproach.x, targetApproach.z, 0.22, dt);
     this.sampleWatchdog(!arrived);
     if (arrived) {
       this.lastError = null;
@@ -510,12 +539,23 @@ export class AutoplayController {
     return plan.tasks.every((task) => taskDone(task, scene, state) || this.skippedTasks.has(task.id));
   }
 
-  private nextGoalScene(state: AutoProgressState): string | null {
+  /**
+   * Picks the first unvisited or unfinished scene that is currently reachable
+   * from `currentScene`. Skipping gated scenes (e.g. when entering MZ1 early
+   * or skipping lethal key-holders in pacifist mode) prevents routing stalls
+   * while letting the bot collect prerequisites and return later.
+   */
+  private nextGoalScene(state: AutoProgressState, currentScene: string): string | null {
+    let fallback: string | null = null;
     for (const sceneId of this.allowedOrder()) {
-      if (!state.visited.has(sceneId)) return sceneId;
-      if (!this.planDone(sceneId, state)) return sceneId;
+      const needsWork = !state.visited.has(sceneId) || !this.planDone(sceneId, state);
+      if (!needsWork) continue;
+      if (sceneId === currentScene) return sceneId;
+      const route = this.host.planRoute(currentScene, sceneId);
+      if (route && route.length >= 2) return sceneId;
+      if (!fallback) fallback = sceneId;
     }
-    return null;
+    return fallback;
   }
 
   /** `all_quests` keeps hunting until the journal itself is empty. */
@@ -538,6 +578,13 @@ export class AutoplayController {
   }
 
   // --------------------------------------------------------- traversal brands
+
+  private isWalkableTo(x: number, z: number): boolean {
+    const from = this.host.getPosition();
+    if (Math.hypot(x - from.x, z - from.z) <= 0.35) return true;
+    const bounds = this.host.getBounds?.() ?? DEFAULT_BOUNDS;
+    return findPath({ x: from.x, z: from.z }, { x, z }, this.host.getObstacles(), bounds).length > 0;
+  }
 
   /**
    * Returns false when the target is unreachable on foot and no owned traversal

@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { SoundFX } from '../core/SoundFX';
 import { GlobalEventBus } from '../core/EventBus';
 
+function smoothstep(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
 export interface TruthLensUniforms {
   uTruthLensActive: { value: number };
   uPlayerPosition: { value: THREE.Vector3 };
@@ -13,6 +18,8 @@ export class TruthLensSystem {
   public uniforms: TruthLensUniforms;
   private illusoryObjects: THREE.Object3D[] = [];
   private decoyObjects: THREE.Object3D[] = [];
+  private phaseInterval: ReturnType<typeof setInterval> | null = null;
+  private isPhasing = false;
 
   constructor() {
     this.uniforms = {
@@ -28,6 +35,11 @@ export class TruthLensSystem {
 
   public registerDecoyObject(obj: THREE.Object3D): void {
     this.decoyObjects.push(obj);
+  }
+
+  public clearSceneObjects(): void {
+    this.illusoryObjects.length = 0;
+    this.decoyObjects.length = 0;
   }
 
   public setActive(active: boolean, playerPos?: THREE.Vector3): void {
@@ -89,6 +101,9 @@ export class TruthLensSystem {
     mirrorObject: THREE.Object3D,
     onComplete?: () => void
   ): void {
+    if (this.isPhasing) return;
+    this.isPhasing = true;
+
     SoundFX.playGlassShatter();
     const forward = new THREE.Vector3();
     mirrorObject.getWorldDirection(forward);
@@ -97,17 +112,36 @@ export class TruthLensSystem {
     const endPos = startPos.clone().addScaledVector(forward, 2.8);
 
     let progress = 0;
-    const interval = setInterval(() => {
+    this.phaseInterval = setInterval(() => {
       progress += 0.08;
       if (progress >= 1.0) {
-        clearInterval(interval);
+        if (this.phaseInterval !== null) {
+          clearInterval(this.phaseInterval);
+          this.phaseInterval = null;
+        }
+        this.isPhasing = false;
         playerGroup.position.copy(endPos);
         onComplete?.();
         GlobalEventBus.emit('ITEM_USED', { itemId: 'ABILITY_MIRROR_PHASE' });
       } else {
-        playerGroup.position.lerpVectors(startPos, endPos, progress);
+        const eased = smoothstep(progress);
+        playerGroup.position.lerpVectors(startPos, endPos, eased);
       }
     }, 16);
+  }
+
+  public dispose(): void {
+    if (this.phaseInterval !== null) {
+      clearInterval(this.phaseInterval);
+      this.phaseInterval = null;
+    }
+    this.isPhasing = false;
+    if (this.active) {
+      this.active = false;
+      this.uniforms.uTruthLensActive.value = 0.0;
+      SoundFX.stopTruthLensHum();
+    }
+    this.clearSceneObjects();
   }
 }
 
@@ -155,7 +189,12 @@ export class EchoBellSystem {
       if (dist <= 8.5) {
         if (target.type === 'spectral_enemy') {
           // Push back spectral enemies (mirror_wraith, poltergeist, paradox_wraith)
-          const pushDir = target.position.clone().sub(origin).setY(0).normalize();
+          const pushDir = target.position.clone().sub(origin).setY(0);
+          if (pushDir.lengthSq() < 1e-6) {
+            pushDir.set(0, 0, 1);
+          } else {
+            pushDir.normalize();
+          }
           target.position.addScaledVector(pushDir, 3.5);
           target.onHit?.();
         } else if (target.type === 'resonant_switch') {
@@ -188,11 +227,27 @@ export class EchoBellSystem {
       }
     }
   }
+
+  public clear(): void {
+    for (const ring of this.activeRings) {
+      ring.mesh.geometry.dispose();
+      const mat = ring.mesh.material;
+      if (Array.isArray(mat)) {
+        for (const m of mat) m.dispose();
+      } else {
+        mat.dispose();
+      }
+      ring.mesh.parent?.remove(ring.mesh);
+    }
+    this.activeRings.length = 0;
+  }
 }
 
 export class EscherGravitySystem {
   public currentGravityVector = new THREE.Vector3(0, -9.81, 0);
   public isAnchored = false;
+  private transitionInterval: ReturnType<typeof setInterval> | null = null;
+  private isTransitioning = false;
 
   /**
    * Slerp the room's gravity vector and camera roll by 90°.
@@ -201,32 +256,58 @@ export class EscherGravitySystem {
     cameraRig: { camera?: THREE.Camera; roll?: number },
     onComplete?: () => void
   ): void {
+    if (this.isTransitioning) return;
+    this.isTransitioning = true;
+
     SoundFX.playGravityFlip();
 
-    // Slerp gravity vector 90 degrees
+    // Rotate gravity vector 90 degrees
     const oldGrav = this.currentGravityVector.clone();
     const newGrav = new THREE.Vector3(-oldGrav.y, oldGrav.x, 0);
+    const startRoll = cameraRig.camera
+      ? cameraRig.camera.rotation.z
+      : (cameraRig.roll ?? 0);
+    const targetRoll = startRoll + Math.PI / 2;
 
     let progress = 0;
-    const interval = setInterval(() => {
+    this.transitionInterval = setInterval(() => {
       progress += 0.05;
       if (progress >= 1.0) {
-        clearInterval(interval);
+        if (this.transitionInterval !== null) {
+          clearInterval(this.transitionInterval);
+          this.transitionInterval = null;
+        }
+        this.isTransitioning = false;
         this.currentGravityVector.copy(newGrav);
+        if (cameraRig.camera) {
+          cameraRig.camera.rotation.z = targetRoll;
+        }
+        if ('roll' in cameraRig) {
+          cameraRig.roll = targetRoll;
+        }
         this.isAnchored = true;
         onComplete?.();
         GlobalEventBus.emit('ITEM_USED', { itemId: 'ITEM_IRON_NAIL' });
       } else {
-        this.currentGravityVector.lerpVectors(oldGrav, newGrav, progress);
+        const eased = smoothstep(progress);
+        this.currentGravityVector.lerpVectors(oldGrav, newGrav, eased);
+        const currentRoll = THREE.MathUtils.lerp(startRoll, targetRoll, eased);
         if (cameraRig.camera) {
-          cameraRig.camera.rotation.z = THREE.MathUtils.lerp(
-            cameraRig.camera.rotation.z,
-            cameraRig.camera.rotation.z + Math.PI / 2,
-            0.05
-          );
+          cameraRig.camera.rotation.z = currentRoll;
+        }
+        if ('roll' in cameraRig) {
+          cameraRig.roll = currentRoll;
         }
       }
     }, 16);
+  }
+
+  public dispose(): void {
+    if (this.transitionInterval !== null) {
+      clearInterval(this.transitionInterval);
+      this.transitionInterval = null;
+    }
+    this.isTransitioning = false;
   }
 
   public pinIronNail(_anchorLocation: string): void {

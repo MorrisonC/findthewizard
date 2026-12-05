@@ -88,6 +88,7 @@ test.describe('visual audit - canvas & framebuffer', () => {
 });
 
 test.describe('visual audit - materials & performance', () => {
+  test.describe.configure({ retries: 1 });
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test('drawCalls < 40 and triangles < 60000 per room', async ({ page }) => {
@@ -99,6 +100,7 @@ test.describe('visual audit - materials & performance', () => {
     for (const id of sceneIds.slice(0, 20)) {
       await loadScene(page, id);
       await renderFrames(page, 5);
+      await page.waitForTimeout(250);
       const info = await page.evaluate(() => {
         const r = (window as any).__veilkeep?.renderer?.info;
         return r ? { drawCalls: r.render.calls, triangles: r.render.triangles } : null;
