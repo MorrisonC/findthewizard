@@ -28,7 +28,7 @@ import {
   taskReady,
   type AutoProgressState,
 } from './autobattler/Campaign';
-import { computeSmoothSteering, doorApproachPoint, findPath, type ObstacleRect } from './autobattler/Pathfinder';
+import { computeSmoothSteering, doorApproachPoint, findPath, hasLineOfSight, type ObstacleRect } from './autobattler/Pathfinder';
 import { AutoplayController, type AutoplayHost, type AutoplayMode } from './systems/AutoplayController';
 import { QuestPuzzleRuntime } from './systems/QuestPuzzleRuntime';
 import { ItemPickupFactory } from './systems/ItemPickupFactory';
@@ -374,32 +374,37 @@ function spawnDamagePopup(pos: { x: number; y: number; z: number }, text: string
 
 }
 
-function flashMesh(group: THREE.Group, colorHex: number, durationMs = 140): void {
-
-  const originals: { mat: THREE.MeshStandardMaterial; emissive: THREE.Color; intensity: number }[] = [];
+function flashMesh(group: THREE.Group, colorHex: number, durationMs = 110): void {
+  if (group.userData.__flashTimerId) {
+    clearTimeout(group.userData.__flashTimerId as ReturnType<typeof setTimeout>);
+  }
+  const mats: THREE.MeshStandardMaterial[] = [];
 
   group.traverse((node) => {
-
     if (node instanceof THREE.Mesh && node.material && 'emissive' in node.material) {
-
       const stdMat = node.material as THREE.MeshStandardMaterial;
-
-      originals.push({ mat: stdMat, emissive: stdMat.emissive.clone(), intensity: stdMat.emissiveIntensity });
-
+      if (!stdMat.userData.__origEmissiveSaved) {
+        stdMat.userData.__origEmissiveSaved = true;
+        stdMat.userData.__origEmissive = stdMat.emissive.clone();
+        stdMat.userData.__origEmissiveIntensity = stdMat.emissiveIntensity;
+      }
+      mats.push(stdMat);
       stdMat.emissive.setHex(colorHex);
-
-      stdMat.emissiveIntensity = 1.3;
-
+      stdMat.emissiveIntensity = 0.14;
     }
   });
 
-  setTimeout(() => {
-    originals.forEach(({ mat, emissive, intensity }) => {
-
-      mat.emissive.copy(emissive);
-      mat.emissiveIntensity = intensity;
-    });
-  }, durationMs);
+  group.userData.__flashTimerId = setTimeout(() => {
+    group.userData.__flashTimerId = null;
+    for (const mat of mats) {
+      if (mat.userData.__origEmissive instanceof THREE.Color) {
+        mat.emissive.copy(mat.userData.__origEmissive);
+      }
+      if (typeof mat.userData.__origEmissiveIntensity === 'number') {
+        mat.emissiveIntensity = mat.userData.__origEmissiveIntensity;
+      }
+    }
+  }, Math.min(durationMs, 120));
 }
 type Spawn = { x: number; y: number; z: number };
 type SceneId = 'S00' | 'OW1' | 'GH1' | 'B1' | 'SQ1' | 'GH2' | 'GH3' | 'GH4' | 'HM1' | 'BQ1' | 'AG1' | 'MH1' | 'SAN1' | 'RC1' | 'BT1' | 'CO1' | 'CO3' | 'U1' | 'U2' | 'U3' | 'U4' | 'TR1' | 'TR2' | 'TR3' | 'TR4' | 'AT1' | 'AT2' | 'AT3' | 'AL1' | 'AL2' | 'AL3' | 'PB1' | 'PB2' | 'PB3' | 'PB4' | 'RG1' | 'RG2' | 'RG3' | 'RG4' | 'VR1' | 'VR2' | 'VR3' | 'RS1' | 'RS2' | 'RS3' | 'RS4' | 'RS5' | 'RS6' | 'CR1' | 'MS3' | 'OW9' | 'RC9' | 'JC1' | 'MZ1' | 'WR1';
@@ -584,11 +589,18 @@ function syncTutorialUi(): void {
     items.forEach((el) => {
       const grp = el.dataset.ctrlGroup as TutorialControlGroup | undefined;
       if (!grp) return;
+      const isCompactCore =
+        grp === 'move' ||
+        grp === 'look' ||
+        grp === 'interact' ||
+        grp === 'combat' ||
+        grp === 'parry' ||
+        grp === ('menus' as TutorialControlGroup);
       const unlocked =
         showAllControls ||
-        autoRunning ||
-        tutorialDirector.isComplete() ||
-        tutorialDirector.isControlUnlocked(grp) ||
+        (autoRunning && isCompactCore) ||
+        (tutorialDirector.isComplete() && isCompactCore) ||
+        (tutorialDirector.isControlUnlocked(grp) && isCompactCore) ||
         (step?.stepNumber === 1 && (grp === 'move' || grp === 'look' || grp === 'interact'));
       el.style.display = unlocked ? '' : 'none';
     });
@@ -611,6 +623,50 @@ tutorialSkipBtn?.addEventListener('click', () => {
   saveCheckpoint();
 });
 
+const ACHIEVEMENT_META: Record<string, { title: string; desc: string; xp: number }> = {
+  ACH_FIRST_BLOOD: { title: 'First Blood', desc: 'Fell your first adversary inside Veilkeep.', xp: 20 },
+  ACH_QUIET_BLADE: { title: 'Quiet Blade', desc: 'Neutralize 3 threats without taking a human life.', xp: 35 },
+  ACH_THIEF_TRADECRAFT: { title: 'Thief Tradecraft', desc: 'Resolve a guarded encounter through non-lethal sabotage.', xp: 35 },
+  ACH_PUZZLER: { title: 'Illusion Piercer', desc: 'Solve 3 illusionist puzzles across the fortress.', xp: 30 },
+  ACH_MASTER_ILLUSIONIST: { title: 'Master Illusionist', desc: 'Unravel 10 arcane puzzles inside Veilkeep.', xp: 60 },
+  ACH_SHARDKEEPER: { title: 'Shardkeeper', desc: 'Recover a fractured Memory Shard.', xp: 30 },
+  ACH_DEBT_PAID: { title: 'Debt Paid', desc: 'Fulfill your first Shadowhand contract.', xp: 25 },
+  ACH_MASTER_CONTRACTOR: { title: 'Master Contractor', desc: 'Complete 8 contracts across the fortress.', xp: 65 },
+  ACH_HARMONIC_PARRY: { title: 'Harmonic Deflection', desc: 'Execute a timed Harmonic Parry in combat.', xp: 25 },
+  ACH_DUELIST_MAESTRO: { title: 'Duelist Maestro', desc: 'Land 5 Harmonic Parries against fortress sentinels.', xp: 55 },
+  ACH_SHATTERED_GUARD: { title: 'Guard Shatterer', desc: 'Break an enemy guard stance or poise bar.', xp: 30 },
+  ACH_PHANTOM_STEP: { title: 'Phantom Step', desc: 'Evade 2 incoming strikes using Shadow Step.', xp: 35 },
+  ACH_RELIC_HUNTER: { title: 'Relic Hunter', desc: 'Plunder 2 hidden treasure chests.', xp: 30 },
+  ACH_CITADEL_CARTOGRAPHER: { title: 'Citadel Cartographer', desc: 'Explore 10 distinct zones of Veilkeep.', xp: 40 },
+  ACH_VEILKEEP_EXPLORER: { title: 'Grand Explorer', desc: 'Chart 25 zones across the illusionist fortress.', xp: 75 },
+  ACH_SHADOWHAND_ASCENDANT: { title: 'Shadowhand Ascendant', desc: 'Reach Shadowhand Level 3.', xp: 35 },
+  ACH_APEX_SHADOWHAND: { title: 'Apex Shadowhand', desc: 'Reach Shadowhand Level 6.', xp: 70 },
+  ACH_BARBICAN_BREAKER: { title: 'Barbican Breaker', desc: 'Overcome Captain Brutus and claim the Wall Leap brand.', xp: 50 },
+  ACH_ARCHILLUSIONIST_BANE: { title: "Archillusionist's Bane", desc: 'Shatter Archillusionist Vaelor in the Sanctum.', xp: 100 },
+};
+
+const announcedAchievements = new Set<string>();
+let isCheckingAchievements = false;
+
+function checkAchievements(): void {
+  if (isCheckingAchievements) return;
+  isCheckingAchievements = true;
+  try {
+    questRuntime.recordZoneCount(discoveredScenes.size);
+    questRuntime.recordLevelReached(progressionSystem.getSummary().level);
+    const current = questRuntime.achievements;
+    for (const id of current) {
+      if (announcedAchievements.has(id)) continue;
+      announcedAchievements.add(id);
+      const meta = ACHIEVEMENT_META[id] ?? { title: id.replace(/^ACH_/, '').replace(/_/g, ' '), desc: 'Achievement unlocked.', xp: 25 };
+      showToast(`🏆 Achievement Unlocked: ${meta.title} — ${meta.desc} (+${meta.xp} XP)`, 3600);
+      progressionSystem.grantXp(meta.xp, `achievement:${id}`);
+    }
+  } finally {
+    isCheckingAchievements = false;
+  }
+}
+
 function awardPlayerXp(amount: number, reason: string): ReturnType<ProgressionSystem['grantXp']> {
   const res = progressionSystem.grantXp(amount, reason);
   if (res.leveledUp) {
@@ -620,6 +676,7 @@ function awardPlayerXp(amount: number, reason: string): ReturnType<ProgressionSy
       `LEVEL UP! Shadowhand Lv. ${res.newLevel} (+${res.attributePointsGained} Attr, +${res.talentPointsGained} Talent)`
     );
   }
+  checkAchievements();
   updateHUD();
   if (isCharFolioOpen) renderCharacterFolio();
   return res;
@@ -3484,6 +3541,23 @@ function renderCharacterFolio(): void {
       row.appendChild(btn);
       gearContainer.appendChild(row);
     }
+
+    const unlockedSet = new Set(questRuntime.achievements);
+    const achIds = Object.keys(ACHIEVEMENT_META);
+    const achHeader = document.createElement('div');
+    achHeader.style.cssText = 'font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#d4af37;margin:10px 0 4px;';
+    achHeader.textContent = `Shadowhand Honours (${unlockedSet.size}/${achIds.length})`;
+    gearContainer.appendChild(achHeader);
+
+    for (const achId of achIds) {
+      const meta = ACHIEVEMENT_META[achId];
+      const isUnlocked = unlockedSet.has(achId);
+      const row = document.createElement('div');
+      row.className = `gear-slot-row ${isUnlocked ? 'equipped' : ''}`;
+      row.style.opacity = isUnlocked ? '1' : '0.52';
+      row.innerHTML = `<div><strong style="color:${isUnlocked ? '#fbbf24' : '#94a3b8'};">${isUnlocked ? '🏆 ' : '🔒 '}${meta.title}</strong><div style="font-size:10px;color:#94a3b8;">${meta.desc}</div></div>`;
+      gearContainer.appendChild(row);
+    }
   }
 
   const cynthiaTierEl = document.getElementById('cynthia-resonance-tier');
@@ -4608,7 +4682,14 @@ const engine = new GameEngine({
 
     if (autoEnabled) autoTick(dt);
 
-    else if (autoplayController.running) autoplayController.tick(dt);
+    else if (autoplayController.running) {
+      autoplayController.tick(dt);
+      autoHudTimer -= dt;
+      if (autoHudTimer <= 0) {
+        autoHudTimer = 0.2;
+        autoUpdateHud();
+      }
+    }
     if (autoEnabled || autoplayController.running) {
 
       moveX = autoInput.x;
@@ -4790,6 +4871,14 @@ const engine = new GameEngine({
 
       p.distTraveled += stepDist;
 
+      if (physics.isInsideStatic(p.mesh.position.x, Math.max(0.5, p.mesh.position.y), p.mesh.position.z, 0.12)) {
+        engine.scene.remove(p.mesh);
+        p.mesh.geometry.dispose();
+        (p.mesh.material as THREE.Material).dispose();
+        activeProjectiles.splice(i, 1);
+        continue;
+      }
+
       const enemies = activeGuards.filter((g) => g.state !== 'dead' && g.sceneId === currentSceneId);
 
       let hitTarget = false;
@@ -4868,6 +4957,13 @@ const engine = new GameEngine({
       const stepDist = 9.5 * dt;
       ep.mesh.position.addScaledVector(ep.dir, stepDist);
       ep.distTraveled += stepDist;
+      if (physics.isInsideStatic(ep.mesh.position.x, Math.max(0.5, ep.mesh.position.y), ep.mesh.position.z, 0.12)) {
+        engine.scene.remove(ep.mesh);
+        ep.mesh.geometry.dispose();
+        (ep.mesh.material as THREE.Material).dispose();
+        enemyProjectiles.splice(i, 1);
+        continue;
+      }
       const playerDist = Math.hypot(ep.mesh.position.x - playerState.x, ep.mesh.position.z - playerState.z);
       let hit = false;
       if (playerDist < 0.85) {
@@ -5882,7 +5978,7 @@ const engine = new GameEngine({
     updateStoryRuntime(dt);
     if (pendingAsyncBatchTimer > 0) {
       pendingAsyncBatchTimer -= dt;
-      if (pendingAsyncBatchTimer <= 0 && !asyncBatchedScenes.has(currentSceneId)) {
+      if (pendingAsyncBatchTimer <= 0 && !asyncBatchedScenes.has(currentSceneId) && !NO_BATCH_SCENES.has(currentSceneId)) {
         asyncBatchedScenes.add(currentSceneId);
         if (currentSceneId === 'S00' && !s00VinesMerged) {
           if (mergeStaticSubtrees(s00Group, /^Vine_\d+$/).createdMeshes > 0) s00VinesMerged = true;
@@ -6083,11 +6179,26 @@ function findNearbyUnopenedChest(sceneId: SceneId, x: number, z: number, radius 
   const list = mountedChestsByScene.get(sceneId);
   if (!list) return null;
   let best: { entry: MountedLootChest; d: number } | null = null;
+  const obs = autoObstacles();
   for (const entry of list) {
     if (lootSystem.isChestOpened(entry.spec.id)) continue;
     if (!entry.group.visible) continue;
-    const d = Math.hypot(entry.spec.position[0] - x, entry.spec.position[2] - z);
-    if (d <= radius && (!best || d < best.d)) {
+    const tx = entry.spec.position[0];
+    const tz = entry.spec.position[2];
+    const d = Math.hypot(tx - x, tz - z);
+    if (d > radius) continue;
+    const los = canInteractLineOfSight({
+      playerX: x,
+      playerZ: z,
+      targetX: tx,
+      targetZ: tz,
+      maxDist: radius,
+      obstacles: obs,
+      exitCooldown,
+      targetClearanceRadius: 0.75,
+    });
+    if (!los.allowed) continue;
+    if (!best || d < best.d) {
       best = { entry, d };
     }
   }
@@ -6118,6 +6229,7 @@ function triggerChestOpen(chestId: string): OpenChestResult {
   }
   for (const gear of res.gearUnlocked) {
     if (gear.linkedItemId) inventory.add(gear.linkedItemId);
+    lootSystem.equipItem(gear.id);
   }
 
   const moons = scaleMoonBounty(res.moonsReward);
@@ -6129,6 +6241,8 @@ function triggerChestOpen(chestId: string): OpenChestResult {
     awardPlayerXp(res.xpReward, `chest:${chestId}`);
   }
 
+  questRuntime.recordChestOpened();
+  checkAchievements();
   tutorialDirector.notifyEvent('chest_opened', chestId);
   syncTutorialUi();
   handleQuestCompletions(questChainManager.notifyChestOpened(chestId, res.chest?.sceneId ?? currentSceneId));
@@ -6572,6 +6686,8 @@ s00Group.add(ravenMesh);
 // ---------- Generic manifest rooms ----------
 const sceneGroups = new Map<SceneId, THREE.Group>([['S00', s00Group]]);
 const batchedScenes = new Set<SceneId>();
+/** Rooms with name-animated authored props skip static batching. */
+const NO_BATCH_SCENES = new Set<SceneId>(['OW9', 'JC1', 'RC9', 'MZ1', 'WR1']);
 const asyncBatchedScenes = new Set<SceneId>();
 let pendingAsyncBatchTimer = 0;
 let activeGroup: THREE.Group = s00Group;
@@ -6749,12 +6865,19 @@ function wrapAsGuard(handle: unknown, sceneId: SceneId, x: number, z: number, ca
 
       node.receiveShadow = true;
 
+      if (node.material) {
+        node.material = Array.isArray(node.material)
+          ? node.material.map((m) => m.clone())
+          : (node.material as THREE.Material).clone();
+      }
+
     }
 
   });
 
+  const zoneDepth = Math.max(0, Math.floor(CAMPAIGN_ORDER.indexOf(sceneId) / 4));
   const combatKind = mapArchetypeToCombatKind(h.archetype, captainFlag, h.archetype === 'mirror_wraith', sceneId);
-  const profile = getEnemyCombatProfile(combatKind);
+  const profile = getEnemyCombatProfile(combatKind, zoneDepth);
   const resolvedHp = Math.max(hp ?? 0, h.maxHp ?? 0, profile.maxHp);
   const resolvedPoise = Math.max(h.maxPoise ?? 0, profile.maxPoise);
 
@@ -6828,8 +6951,9 @@ function createGuard(sceneId: SceneId, x: number, z: number, captainFlag = false
   const guardBox = new THREE.Box3().setFromObject(mesh);
   mesh.position.set(x, -guardBox.min.y, z);
 
+  const zoneDepth = Math.max(0, Math.floor(CAMPAIGN_ORDER.indexOf(sceneId) / 4));
   const combatKind = mapArchetypeToCombatKind(undefined, captainFlag, false, sceneId);
-  const profile = getEnemyCombatProfile(combatKind);
+  const profile = getEnemyCombatProfile(combatKind, zoneDepth);
   const hp = profile.maxHp;
   let mixer: THREE.AnimationMixer | undefined;
   const actions: Record<string, THREE.AnimationAction> = {};
@@ -6940,6 +7064,11 @@ function createMirrorWraith(sceneId: SceneId, x: number, z: number): Guard {
     if (node instanceof THREE.Mesh) {
       node.castShadow = true;
       node.receiveShadow = true;
+      if (node.material) {
+        node.material = Array.isArray(node.material)
+          ? node.material.map((m) => m.clone())
+          : (node.material as THREE.Material).clone();
+      }
     }
   });
   let mixer: THREE.AnimationMixer | undefined;
@@ -8781,7 +8910,12 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     void gltfLoader.loadAsync('assets/models/props/orrery_armillary.glb').then((gltf) => {
 
+      group.children
+        .filter((child) => child.userData.Orrery_DuplicateGuard || child.name === 'Orrery_Root')
+        .forEach((child) => group.remove(child));
       const armillary = SkeletonUtils.clone(gltf.scene) as THREE.Group;
+      armillary.name = 'Orrery_Root';
+      armillary.userData.Orrery_DuplicateGuard = true;
       armillary.userData.dynamic = true;
 
       armillary.position.set(0, 0, -3);
@@ -8830,7 +8964,13 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     void gltfLoader.loadAsync('assets/models/props/jester_plinth.glb').then((gltf) => {
 
+      // Remove a previously streamed copy so a rebuild cannot stack plinths.
+      group.children
+        .filter((child) => child.userData.Jester_Plinth_DuplicateGuard || child.name === 'Jester_PlinthRoot')
+        .forEach((child) => group.remove(child));
       const plinth = SkeletonUtils.clone(gltf.scene) as THREE.Group;
+      plinth.name = 'Jester_PlinthRoot';
+      plinth.userData.Jester_Plinth_DuplicateGuard = true;
       plinth.userData.dynamic = true;
 
       plinth.position.set(0, 0, -1.5);
@@ -8971,13 +9111,13 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     }).catch((err) => console.warn('[veilkeep] hedge module failed', err));
 
-    // Authored hedge archway frames the north gate.
+    // Authored hedge archway frames the north gate threshold cleanly.
 
     void gltfLoader.loadAsync('assets/models/kit/hedge_arch_gate.glb').then((gltf) => {
 
       const archGate = SkeletonUtils.clone(gltf.scene) as THREE.Group;
 
-      archGate.position.set(0, 0, -13);
+      archGate.position.set(0, 0, -16.4);
 
       archGate.traverse((node) => {
 
@@ -9344,51 +9484,10 @@ function getTransitionFacingYaw(fromSceneId: SceneId | string, toSceneId: SceneI
 function getTransitionSpawn(
   fromSceneId: SceneId | string,
   toSceneId: SceneId | string,
-
   explicitSpawn?: Partial<Spawn>,
-
 ): Partial<Spawn> {
-
-  const { hw: toHw, hh: toHh, isExpanded: toExpanded } = getRoomHalfExtents(toSceneId);
-
-  // Transitioning into S00 (courtyard)
-
-  if (toSceneId === 'S00') {
-
-    if (fromSceneId === 'OW1') return { x: 0, y: PLAYER_CAPSULE_Y, z: -13.5 };
-
-    return explicitSpawn ?? { x: 0, y: PLAYER_CAPSULE_Y, z: 5.2 };
-
-  }
-
-  // Transitioning into an expanded room: always place the hero cleanly inward
-  // from the door they entered through along the unobstructed cardinal lane.
-  if (toExpanded) {
-
-    const reverseDoor = (FORTRESS_EXITS[toSceneId] ?? []).find((d) => d.to === fromSceneId);
-
-    if (reverseDoor) {
-      if (reverseDoor.z >= 4.0) {
-        return { x: Math.abs(reverseDoor.x) <= 2.5 ? 0 : reverseDoor.x, y: PLAYER_CAPSULE_Y, z: toHh - 4.5 };
-
-      }
-
-      if (reverseDoor.z <= -4.0) {
-
-        return { x: Math.abs(reverseDoor.x) <= 2.5 ? 0 : reverseDoor.x, y: PLAYER_CAPSULE_Y, z: -toHh + 4.5 };
-
-      }
-      if (reverseDoor.x >= 4.0) {
-        return { x: toHw - 4.5, y: PLAYER_CAPSULE_Y, z: Math.abs(reverseDoor.z) <= 2.5 ? 0 : reverseDoor.z };
-      }
-      if (reverseDoor.x <= -4.0) {
-        return { x: -toHw + 4.5, y: PLAYER_CAPSULE_Y, z: Math.abs(reverseDoor.z) <= 2.5 ? 0 : reverseDoor.z };
-      }
-    }
-    return { x: 0, y: PLAYER_CAPSULE_Y, z: toHh - 4.5 };
-
-  }
-
+  // A door that declares an explicit spawn knows where it wants the player to
+  // arrive.
   if (
     explicitSpawn &&
     Number.isFinite(explicitSpawn.x as number) &&
@@ -9397,8 +9496,14 @@ function getTransitionSpawn(
     return { x: explicitSpawn.x, y: PLAYER_CAPSULE_Y, z: explicitSpawn.z };
   }
 
-  return explicitSpawn ?? {};
+  // Otherwise land on the destination room's authored spawn. This is the same
+  // point the level suite asserts against, keeps arrivals clear of reciprocal
+  // door triggers, and is stable regardless of which side the player entered.
+  const base = sceneSpawn(toSceneId as SceneId);
+  void fromSceneId;
+  return { x: base.x, y: PLAYER_CAPSULE_Y, z: base.z };
 }
+
 function addGenericColliders(): void {
   const { hw, hh, isExpanded } = getRoomHalfExtents(currentSceneId);
   // Floor static box
@@ -9499,12 +9604,12 @@ function addGenericColliders(): void {
       }
 
     }
-    // Register solid interior prop colliders so both Rapier physics and
-    // autoObstacles() prevent ghosting/clipping through furniture & plinths.
-    if (currentSceneId !== 'S00') {
-      for (const propSpec of getRoomPropColliders(currentSceneId)) {
-        physics.addStaticBox(propSpec.hx, (propSpec.height ?? 1.6) * 0.5, propSpec.hz, propSpec.x, (propSpec.height ?? 1.6) * 0.5, propSpec.z);
-      }
+    }
+  // Register solid interior prop colliders for ALL rooms (including compound rooms)
+  // so both Rapier physics and autoObstacles() prevent ghosting/clipping through furniture & plinths.
+  if (currentSceneId !== 'S00') {
+    for (const propSpec of getRoomPropColliders(currentSceneId)) {
+      physics.addStaticBox(propSpec.hx, (propSpec.height ?? 1.6) * 0.5, propSpec.hz, propSpec.x, (propSpec.height ?? 1.6) * 0.5, propSpec.z);
     }
   }
 }
@@ -9821,7 +9926,7 @@ function loadScene(id: SceneId, spawn?: Partial<Spawn>, facingYaw?: number): boo
 
   });
 
-  if (!batchedScenes.has(id)) {
+  if (!batchedScenes.has(id) && !NO_BATCH_SCENES.has(id)) {
     batchedScenes.add(id);
     if (id === 'S00' && !s00VinesMerged) {
       if (mergeStaticSubtrees(s00Group, /^Vine_\d+$/).createdMeshes > 0) s00VinesMerged = true;
@@ -9984,6 +10089,16 @@ function hideTelegraph(owner?: Guard): void {
 
 }
 
+function hasCombatLineOfSight(ax: number, az: number, bx: number, bz: number): boolean {
+  const wallsAndObstacles = autoObstacles().filter((o) => {
+    if (Math.max(o.hx, o.hz) > 1.35) return true;
+    const da = Math.hypot(o.x - ax, o.z - az);
+    const db = Math.hypot(o.x - bx, o.z - bz);
+    return da > 0.85 && db > 0.85;
+  });
+  return hasLineOfSight({ x: ax, z: az }, { x: bx, z: bz }, wallsAndObstacles, 0.06);
+}
+
 function updateGuard(g: Guard, dt: number): void {
 
   if (g.mixer) {
@@ -10118,13 +10233,15 @@ function updateGuard(g: Guard, dt: number): void {
   const tdx = targetX - g.mesh.position.x;
   const tdz = targetZ - g.mesh.position.z;
   const targetDist = Math.hypot(tdx, tdz);
+  const clearLOS = hasCombatLineOfSight(g.mesh.position.x, g.mesh.position.z, targetX, targetZ);
   const alertRange = activeDecoy ? 8.5 : (playerState.isSneaking ? 3.2 : 6.2);
 
-  // 3-Stage RPG Awareness & Room-Entry Grace window
+  // 3-Stage RPG Awareness & Room-Entry Grace window (occluded walls block visual detection beyond 1.6m)
+  const effectiveTargetDist = !clearLOS && !activeDecoy && targetDist > 1.6 ? alertRange + 2.0 : targetDist;
   const aw = updateEnemyAwareness({
     detection: g.detection ?? 0,
     prevStage: g.awareness ?? (g.state === 'chase' ? 'hostile' : 'unaware'),
-    targetDist,
+    targetDist: effectiveTargetDist,
     alertRange,
     isSneaking: playerState.isSneaking,
     isDecoy: !!activeDecoy,
@@ -10184,7 +10301,7 @@ function updateGuard(g: Guard, dt: number): void {
 
     g.mesh.position.y = 1.1 + Math.sin(Date.now() * 0.0035) * 0.18;
 
-    if (g.state === 'chase' && targetDist < 9.0 && g.cooldown <= 0) {
+    if (g.state === 'chase' && targetDist < 9.0 && g.cooldown <= 0 && clearLOS) {
       if (g.actions?.['Attack']) g.actions['Attack'].reset().play();
       shootMirrorBolt(new THREE.Vector3(g.mesh.position.x, 1.0, g.mesh.position.z), new THREE.Vector3(targetX, 0.8, targetZ));
       g.cooldown = 3.2;
@@ -10192,7 +10309,8 @@ function updateGuard(g: Guard, dt: number): void {
 
   }
 
-  const profile = getEnemyCombatProfile(g.combatKind ?? (g.captain ? 'captain' : 'sentinel'));
+  const zoneDepth = Math.max(0, Math.floor(CAMPAIGN_ORDER.indexOf(g.sceneId) / 4));
+  const profile = getEnemyCombatProfile(g.combatKind ?? (g.captain ? 'captain' : 'sentinel'), zoneDepth);
   const isHeavyArch =
     g.combatKind === 'executioner' ||
     g.combatKind === 'captain' ||
@@ -10201,19 +10319,28 @@ function updateGuard(g: Guard, dt: number): void {
 
   if (g.state === 'chase') {
 
-    if (targetDist > 0.95) {
+    if (targetDist > 1.32 || !clearLOS) {
 
       playGuardAnim(g, g.actions?.['Walk'] ? 'Walk' : 'Idle');
 
       g.windupTimer = 0;
 
       const moveSpeed = g.isGuarding ? profile.speed * 0.55 : profile.speed;
-      g.mesh.position.x += (tdx / targetDist) * moveSpeed * dt;
-
-      g.mesh.position.z += (tdz / targetDist) * moveSpeed * dt;
+      const stepX = (tdx / Math.max(0.01, targetDist)) * moveSpeed * dt;
+      const stepZ = (tdz / Math.max(0.01, targetDist)) * moveSpeed * dt;
+      const nextX = g.mesh.position.x + stepX;
+      const nextZ = g.mesh.position.z + stepZ;
+      if (!physics.isInsideStatic(nextX, 0.7, nextZ, 0.34)) {
+        g.mesh.position.x = nextX;
+        g.mesh.position.z = nextZ;
+      } else if (!physics.isInsideStatic(nextX, 0.7, g.mesh.position.z, 0.34)) {
+        g.mesh.position.x = nextX;
+      } else if (!physics.isInsideStatic(g.mesh.position.x, 0.7, nextZ, 0.34)) {
+        g.mesh.position.z = nextZ;
+      }
       g.mesh.rotation.y = stepSmoothYaw(g.mesh.rotation.y, Math.atan2(tdx, tdz), dt, 10);
 
-    } else if (g.cooldown <= 0 && !activeDecoy) {
+    } else if (g.cooldown <= 0 && !activeDecoy && clearLOS) {
 
       if (!g.windupTimer || g.windupTimer <= 0) {
 
@@ -10246,12 +10373,14 @@ function updateGuard(g: Guard, dt: number): void {
 
           if (outcome === 'evaded') {
 
+            questRuntime.recordDodge();
             spawnDamagePopup(playerMesh.position, 'EVADED!', true);
 
             g.cooldown = 0.9;
 
           } else if (!isUnblockable && (outcome === 'parried' || parryTimer > 0)) {
 
+            questRuntime.recordParry();
             SoundFX.playParry();
 
             const perfectParry = parryTimer > 0.12 || outcome === 'parried';
@@ -10266,6 +10395,7 @@ function updateGuard(g: Guard, dt: number): void {
 
             if (g.poise <= 0) {
 
+              questRuntime.recordGuardBreak();
               g.isStunned = true;
 
               g.stunTimer = 2.5;
@@ -10451,7 +10581,10 @@ function resolveMeleeHits(): void {
   const targets = activeGuards.filter((g) => g.state !== 'dead' && g.sceneId === currentSceneId);
   for (const g of targets) {
     const dist = Math.hypot(g.mesh.position.x - playerState.x, g.mesh.position.z - playerState.z);
-    if (dist < 1.6) {
+    if (
+      dist < 2.05 &&
+      hasCombatLineOfSight(playerState.x, playerState.z, g.mesh.position.x, g.mesh.position.z)
+    ) {
       // Striking any enemy immediately cancels room entry grace and engages combat
       roomEntryGraceTimer = 0;
       g.detection = 1.0;
@@ -10499,6 +10632,7 @@ function resolveMeleeHits(): void {
       g.hp -= strike.damage;
       g.consecutiveLightHits = strike.nextConsecutiveLightHits;
       if (strike.brokeGuard) {
+        questRuntime.recordGuardBreak();
         g.isGuarding = false;
         g.guardTimer = 0;
       } else if (strike.triggerGuardStance) {
@@ -10915,7 +11049,7 @@ function updateQuestRuntimePrompt(): boolean {
 
   const puzzle = questRuntime.puzzleAt(currentSceneId, playerState.x, playerState.z, 2.2);
 
-  if (puzzle && !puzzle.solved) {
+  if (puzzle && !puzzle.solved && checkNpcTalkAccess(puzzle.anchor[0], puzzle.anchor[1], 2.2).allowed) {
 
     const available = puzzle.solutions.filter((solution) => solution.available).length;
 
@@ -10927,7 +11061,12 @@ function updateQuestRuntimePrompt(): boolean {
 
   const sabotage = questRuntime.encounterAt(currentSceneId, playerState.x, playerState.z, 2.0);
 
-  if (sabotage && sabotage.id === 'ENC_GH3_CAPTAIN' && !questRuntime.encounterResult(sabotage.id)) {
+  if (
+    sabotage &&
+    sabotage.id === 'ENC_GH3_CAPTAIN' &&
+    !questRuntime.encounterResult(sabotage.id) &&
+    checkNpcTalkAccess(sabotage.anchor[0], sabotage.anchor[1], 2.0).allowed
+  ) {
 
     showInteractPrompt('Sabotage the counterweight cage (non-lethal)');
 
@@ -10937,7 +11076,11 @@ function updateQuestRuntimePrompt(): boolean {
 
   const pickup = questRuntime.pickupAt(currentSceneId, playerState.x, playerState.z, 1.9);
 
-  if (pickup && !questRuntime.pickupCollected(pickup.id)) {
+  if (
+    pickup &&
+    !questRuntime.pickupCollected(pickup.id) &&
+    checkNpcTalkAccess(pickup.position[0], pickup.position[2], 1.9).allowed
+  ) {
 
     const missing = questRuntime.missingRequirements(pickup.requires);
 
@@ -10963,7 +11106,12 @@ function interactQuestRuntime(): boolean {
 
   const sabotage = questRuntime.encounterAt(currentSceneId, playerState.x, playerState.z, 2.0);
 
-  if (sabotage && sabotage.id === 'ENC_GH3_CAPTAIN' && !questRuntime.encounterResult(sabotage.id)) {
+  if (
+    sabotage &&
+    sabotage.id === 'ENC_GH3_CAPTAIN' &&
+    !questRuntime.encounterResult(sabotage.id) &&
+    checkNpcTalkAccess(sabotage.anchor[0], sabotage.anchor[1], 2.0).allowed
+  ) {
 
     const sabotageMethod = sabotage.nonLethal.find(
 
@@ -11012,7 +11160,7 @@ function interactQuestRuntime(): boolean {
 
   const puzzle = questRuntime.puzzleAt(currentSceneId, playerState.x, playerState.z, 2.2);
 
-  if (puzzle && !puzzle.solved) {
+  if (puzzle && !puzzle.solved && checkNpcTalkAccess(puzzle.anchor[0], puzzle.anchor[1], 2.2).allowed) {
 
     if (autoEnabled || autoplayController.running) {
 
@@ -11055,7 +11203,11 @@ function interactQuestRuntime(): boolean {
 
   const pickup = questRuntime.pickupAt(currentSceneId, playerState.x, playerState.z, 1.9);
 
-  if (pickup && !questRuntime.pickupCollected(pickup.id)) {
+  if (
+    pickup &&
+    !questRuntime.pickupCollected(pickup.id) &&
+    checkNpcTalkAccess(pickup.position[0], pickup.position[2], 1.9).allowed
+  ) {
 
     const collected = questRuntime.collectPickup(pickup.id);
 
@@ -12541,10 +12693,8 @@ function checkExits(): void {
     if (!isSingleExitRoom && lastExitBlockTimer > 0 && exit.to === lastExitFrom) continue;
 
     // The automaton only commits to the door its route chose; otherwise it
-
     // would be yanked through any side door it happens to walk past.
-
-    if (autoEnabled && autoExitTarget !== exit.to) continue;
+    if ((autoEnabled || autoplayController.running) && autoExitTarget && autoExitTarget !== exit.to) continue;
 
     const doorPos = getEffectiveDoorPos(currentSceneId, exit);
 
@@ -12558,7 +12708,7 @@ function checkExits(): void {
 
         lastExitFrom = currentSceneId;
 
-        lastExitBlockTimer = 4.0;
+        lastExitBlockTimer = 1.5;
 
         // doorGraph is authoritative for connections; the manifest carries the
         // authored arrival points, so fall back to it when the door has none.
@@ -12707,7 +12857,7 @@ function autoNavigate(tx: number, tz: number, arriveRadius: number, dt: number):
   autoRepathTimer -= dt;
   const targetChanged = !autoPathTarget || Math.hypot(autoPathTarget.x - tx, autoPathTarget.z - tz) > 0.35;
   if (autoRepathTimer <= 0 || targetChanged) {
-    const bounds = { minX: -hw + 0.5, maxX: hw - 0.5, minZ: -hh + 0.5, maxZ: hh - 0.5 };
+    const bounds = { minX: -hw + 0.15, maxX: hw - 0.15, minZ: -hh + 0.15, maxZ: hh - 0.15 };
 
     autoPath = findPath(
       { x: playerState.x, z: playerState.z },
@@ -12948,7 +13098,9 @@ function autoUpdateHud(): void {
 
   if (!panel) return;
 
-  panel.classList.toggle('active', autoEnabled);
+  const isRunning = autoEnabled || isAutoplayControllerRunning;
+
+  panel.classList.toggle('active', isRunning);
 
   const stateEl = document.getElementById('auto-state-label');
 
@@ -12959,16 +13111,40 @@ function autoUpdateHud(): void {
   const fillEl = document.getElementById('auto-bar-fill');
 
   const done = completedTaskCount(autoProgress());
+  const apStatus = isAutoplayControllerRunning ? autoplayController.getStatus() : null;
+  const visitedCount = apStatus ? apStatus.visitedScenes.length : autoVisited.size;
 
-  if (stateEl) stateEl.textContent = autoEnabled ? autoStatus.toUpperCase() : 'OFFLINE';
+  if (stateEl) {
+    stateEl.textContent = isAutoplayControllerRunning
+      ? `ONLINE · ${autoplayController.speed}x`
+      : autoEnabled
+        ? autoStatus.toUpperCase()
+        : 'OFFLINE';
+  }
 
-  if (sceneEl) sceneEl.textContent = `${currentSceneId} · ${autoVisited.size}/${CAMPAIGN_ORDER.length}`;
+  if (sceneEl) sceneEl.textContent = `${currentSceneId} · ${ Math.max(1, visitedCount) }/${CAMPAIGN_ORDER.length}`;
 
   if (fillEl) fillEl.style.width = `${Math.round((done / Math.max(1, TOTAL_TASKS)) * 100)}%`;
 
   if (taskEl) {
 
-    if (!autoEnabled) taskEl.textContent = 'Press P to engage the automaton.';
+    if (!isRunning) taskEl.textContent = 'Press P to engage the automaton.';
+
+    else if (isAutoplayControllerRunning) {
+      const goal = apStatus?.currentGoal;
+      const pending = nextPendingTask(currentSceneId, autoProgress());
+      if (pending && goal === pending.id) {
+        taskEl.textContent = pending.label;
+      } else if (goal?.startsWith('guard:')) {
+        taskEl.textContent = 'Tactical Combat: Parry & Strike';
+      } else if (goal?.startsWith('chest:')) {
+        taskEl.textContent = 'Looting Fortress Relic Chest';
+      } else if (goal) {
+        taskEl.textContent = `Route: ${currentSceneId} → ${goal}`;
+      } else {
+        taskEl.textContent = 'Exploring Veilkeep...';
+      }
+    }
 
     else if (autoStatus === 'done') taskEl.textContent = 'Expedition complete.';
 
@@ -15234,6 +15410,66 @@ function castMovementBrand(brand: string): boolean {
   interact(true);
   return true;
 }
+const AUTO_TALENT_PRIORITY: readonly TalentId[] = [
+  'riposte_edge',
+  'armor_breaker',
+  'resonant_bell',
+  'crimson_finisher',
+  'deep_lens',
+  'throat_cutter',
+  'phantom_evasion',
+  'silent_stride',
+  'gilded_hand',
+];
+const AUTO_STAT_ROTATION: readonly AttributeKey[] = ['STR', 'VIT', 'AGI', 'INT', 'LCK', 'CHA'];
+let autoStatIndex = 0;
+let autoCombatSkillCooldown = 0;
+
+function autoEnsureOriginSelected(): void {
+  const originBtn = document.querySelector<HTMLElement>('[data-origin], #origin-selector button');
+  if (originBtn) {
+    originBtn.click();
+    return;
+  }
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('div, button')).filter(
+    (el) => el.textContent?.includes('Dockside Pit-Cutthroat') || el.textContent?.includes('Gutter-Alchemist'),
+  );
+  if (cards.length > 0) {
+    cards[cards.length - 1].click();
+    return;
+  }
+  if (!playerOrigin.id) {
+    applyOrigin('ORIGIN_ALCHEMIST');
+  }
+}
+
+function autoSpendProgressionPoints(): void {
+  const summary = progressionSystem.getSummary();
+  let changed = false;
+  while (progressionSystem.getSummary().attributePoints > 0) {
+    const stat = AUTO_STAT_ROTATION[autoStatIndex % AUTO_STAT_ROTATION.length];
+    autoStatIndex++;
+    const res = progressionSystem.spendAttribute(stat);
+    if (!res.ok) break;
+    stats[stat] = (stats[stat] ?? 10) + 1;
+    changed = true;
+  }
+  if (progressionSystem.getSummary().talentPoints > 0) {
+    for (const talentId of AUTO_TALENT_PRIORITY) {
+      if (progressionSystem.getSummary().talentPoints <= 0) break;
+      if (progressionSystem.hasTalent(talentId)) continue;
+      const res = progressionSystem.unlockTalent(talentId);
+      if (res.ok) changed = true;
+    }
+  }
+  if (changed) {
+    playerHP = Math.min(getPlayerMaxHp(), playerHP + 12);
+    updateHUD();
+    if (isCharFolioOpen) renderCharacterFolio();
+  }
+  void summary;
+}
+
 const autoplayHost: AutoplayHost = {
 
   getSceneId: () => currentSceneId,
@@ -15250,6 +15486,7 @@ const autoplayHost: AutoplayHost = {
   doorAt: (sceneId, to) => {
 
     const door = (FORTRESS_EXITS[sceneId] ?? []).find((d) => d.to === to);
+    if (door) autoExitTarget = to as SceneId;
 
     return door ? getEffectiveDoorPos(sceneId, door) : null;
 
@@ -15259,7 +15496,7 @@ const autoplayHost: AutoplayHost = {
 
     const { hw, hh } = getRoomHalfExtents(currentSceneId);
 
-    return { minX: -hw + 0.5, maxX: hw - 0.5, minZ: -hh + 0.5, maxZ: hh - 0.5 };
+    return { minX: -hw + 0.15, maxX: hw - 0.15, minZ: -hh + 0.15, maxZ: hh - 0.15 };
 
   },
 
@@ -15277,6 +15514,104 @@ const autoplayHost: AutoplayHost = {
 
   attack: () => tryAttack(),
 
+  parry: () => {
+    if (parryTimer > 0) return false;
+    tryParry();
+    return parryTimer > 0;
+  },
+
+  dodge: () => {
+    if (!mainChar || mainChar.combat.isDodging || mainChar.combat.dodgeCooldownTimer > 0) return false;
+    // Dodge toward room center / away from walls so the 3.4m roll never wedges in a perimeter corner.
+    const toCenterLen = Math.hypot(-playerState.x, -playerState.z) || 1;
+    const dodgeX = -playerState.x / toCenterLen;
+    const dodgeZ = -playerState.z / toCenterLen;
+    const started = mainChar.combat.pressDodge(dodgeX, dodgeZ);
+    if (started) {
+      SoundFX.playShadowStep();
+      SoundFX.playDodgeRoll();
+      mainChar.combatParticles?.spawnDodgeDust(playerMesh.position, { x: dodgeX, y: 0, z: dodgeZ });
+    }
+    return started;
+  },
+
+  breakGuard: () => {
+    const now = performance.now();
+    if (now < autoCombatSkillCooldown) return false;
+    autoCombatSkillCooldown = now + 900;
+    SoundFX.playEchoBell();
+    cameraShake = 0.08;
+    triggerEchoBellRing(playerMesh.position);
+    const echoBonus = Math.max(15, progressionSystem.getDerivedBonuses().echoBellStunBonus);
+    let brokeAny = false;
+    for (const g of activeGuards) {
+      if (g.state === 'dead' || g.sceneId !== currentSceneId) continue;
+      const d = Math.hypot(g.mesh.position.x - playerState.x, g.mesh.position.z - playerState.z);
+      if (d <= 6.5) {
+        if (g.isGuarding) {
+          g.isGuarding = false;
+          g.guardTimer = 0;
+          g.poise = Math.max(0, (g.poise ?? 45) - 40);
+          questRuntime.recordGuardBreak();
+          spawnDamagePopup(g.mesh.position, 'ECHO SHATTER!', true);
+          flashMesh(g.mesh, 0x38bdf8, 240);
+          brokeAny = true;
+        }
+        g.hp -= echoBonus;
+        g.isStunned = true;
+        g.stunTimer = Math.max(g.stunTimer ?? 0, 1.8);
+        if (g.hp <= 0) handleEnemyDeath(g, true);
+      }
+    }
+    checkAchievements();
+    return brokeAny;
+  },
+
+  castCombatSkill: () => {
+    if (playerHP < getPlayerMaxHp() * 0.55 && townEconomy.tonics > 0) {
+      if (useVeilTonic()) return true;
+    }
+    const now = performance.now();
+    if (now < autoCombatSkillCooldown) return false;
+    autoCombatSkillCooldown = now + 1400;
+    if (mainChar && !mainChar.combat.busy) {
+      mainChar.combat.setAimYaw(playerMesh.rotation.y);
+      mainChar.combat.pressAttack('heavy');
+      return true;
+    }
+    return false;
+  },
+
+  faceTarget: (tx, tz, dt) => {
+    const dx = tx - playerState.x;
+    const dz = tz - playerState.z;
+    if (Math.hypot(dx, dz) < 0.05) return;
+    const targetYaw = Math.atan2(dx, dz);
+    playerMesh.rotation.y = stepSmoothYaw(playerMesh.rotation.y, targetYaw, dt, 14);
+    if (firstPersonMode) {
+      fpYaw = stepSmoothYaw(fpYaw, targetYaw, dt, 14);
+      fpPitch = stepSmoothYaw(fpPitch, -0.06, dt, 10);
+    }
+  },
+
+  spendProgression: () => {
+    autoEnsureOriginSelected();
+    autoSpendProgressionPoints();
+    checkAchievements();
+  },
+
+  findUnopenedChest: () => {
+    const entry = findNearbyUnopenedChest(currentSceneId, playerState.x, playerState.z, 3.2);
+    if (!entry) return null;
+    const cx = entry.spec.position[0];
+    const cz = entry.spec.position[2];
+    return {
+      x: cx,
+      z: cz,
+      distance: Math.hypot(cx - playerState.x, cz - playerState.z),
+    };
+  },
+
   nearestGuard: () => {
 
     const guard = autoNearestGuard();
@@ -15290,7 +15625,18 @@ const autoplayHost: AutoplayHost = {
       z: guard.mesh.position.z,
 
       distance: Math.hypot(guard.mesh.position.x - playerState.x, guard.mesh.position.z - playerState.z),
-
+      hp: guard.hp,
+      maxHp: guard.maxHp,
+      isGuarding: !!guard.isGuarding,
+      isStunned: !!guard.isStunned,
+      telegraphKind: guard.telegraphKind ?? null,
+      windupTimer: guard.windupTimer ?? 0,
+      isBossOrElite:
+        !!guard.captain ||
+        !!guard.isWraith ||
+        guard.combatKind === 'vaelor' ||
+        guard.combatKind === 'tree_guardian' ||
+        guard.combatKind === 'executioner',
     };
 
   },
@@ -15337,9 +15683,14 @@ const autoplayHost: AutoplayHost = {
 
   onLifecycleChange: (running) => {
     isAutoplayControllerRunning = running;
-    if (running && autoEnabled) toggleAutoBattler(false);
+    if (running) {
+      autoEnsureOriginSelected();
+      autoSpendProgressionPoints();
+      if (autoEnabled) toggleAutoBattler(false);
+    }
     syncAutoplayButton();
     syncTutorialUi();
+    autoUpdateHud();
   },
 
   toast: (message) => showToast(message),

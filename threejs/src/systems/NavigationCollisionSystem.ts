@@ -119,7 +119,41 @@ const ROOM_PROP_COLLIDERS: Record<string, readonly PropColliderSpec[]> = {
   PB2: [prop(-3.8, -2.0, 0.85, 0.6, 'warden_desk')],
   PB3: [prop(-3.8, -2.0, 0.85, 0.6, 'warden_desk')],
   PB4: [prop(-3.8, -2.0, 0.85, 0.6, 'warden_desk')],
-  MZ1: [prop(3.4, 0, 0.65, 0.65, 'starmap_pedestal')],
+  MZ1: [
+    prop(3.4, 0, 0.65, 0.65, 'starmap_pedestal'),
+    prop(-5.5, -9.0, 0.45, 1.8, 'hedge_row_nw', 2.2),
+    prop(5.5, -9.0, 0.45, 1.8, 'hedge_row_ne', 2.2),
+  ],
+  HM1: [
+    prop(-3.8, -2.6, 0.55, 0.55, 'mirror_frame_nw'),
+    prop(-3.8, 2.6, 0.55, 0.55, 'mirror_frame_sw'),
+  ],
+  OW9: [
+    prop(-6.0, -4.0, 0.8, 0.8, 'orrery_telescope'),
+    prop(3.6, -2.4, 0.7, 0.7, 'orrery_armillary_stand'),
+  ],
+  JC1: [
+    prop(-3.6, -2.0, 0.75, 0.65, 'jester_stage_west'),
+    prop(3.6, -2.0, 0.75, 0.65, 'jester_stage_east'),
+  ],
+  BQ1: [
+    prop(-3.6, -2.0, 0.85, 0.65, 'banquet_table_west'),
+    prop(3.6, -2.0, 0.85, 0.65, 'banquet_table_east'),
+  ],
+  AG1: [
+    prop(-3.8, -2.0, 0.8, 0.8, 'heartwood_root_west'),
+    prop(3.8, -2.0, 0.8, 0.8, 'heartwood_root_east'),
+  ],
+  MH1: [
+    prop(3.6, -2.6, 0.75, 0.65, 'hearth_cauldron_table'),
+  ],
+  SAN1: [
+    prop(-3.8, -2.0, 0.75, 0.75, 'sanctum_obelisk_west'),
+    prop(3.8, -2.0, 0.75, 0.75, 'sanctum_obelisk_east'),
+  ],
+  CO1: [
+    prop(-3.8, -2.5, 0.75, 0.65, 'grand_colonnade_pillar'),
+  ],
   CO3: [prop(3.6, -3.0, 0.75, 0.5, 'crystal_theater_mirror')],
 };
 

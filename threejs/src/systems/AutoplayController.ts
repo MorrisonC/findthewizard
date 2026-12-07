@@ -68,6 +68,19 @@ export interface Vec3Like {
   z: number;
 }
 
+export interface AutoplayGuardInfo {
+  x: number;
+  z: number;
+  distance: number;
+  hp?: number;
+  maxHp?: number;
+  isGuarding?: boolean;
+  isStunned?: boolean;
+  telegraphKind?: 'amber_parriable' | 'red_unblockable' | null;
+  windupTimer?: number;
+  isBossOrElite?: boolean;
+}
+
 /**
  * Everything the controller needs from the game. Implemented once in `main.ts`;
  * faked wholesale in the unit tests.
@@ -90,13 +103,27 @@ export interface AutoplayHost {
   navigate(x: number, z: number, arriveRadius: number, dt: number): boolean;
   interact(): void;
   attack(): void;
+  /** Execute a timed Harmonic Parry against an incoming parriable telegraph. */
+  parry?(): boolean;
+  /** Execute an evasive Shadow Step / dodge roll against an unblockable cleave. */
+  dodge?(): boolean;
+  /** Shatter a raised enemy guard stance using Echo Bell or Heavy Cleave. */
+  breakGuard?(): boolean;
+  /** Weave combat skills (Heavy Cleave, Arcane Burst) or heal tonics when appropriate. */
+  castCombatSkill?(): boolean;
+  /** Smoothly aim player/camera toward the active combat target. */
+  faceTarget?(x: number, z: number, dt: number): void;
+  /** Automatically invest unspent level-up attribute & talent points. */
+  spendProgression?(): void;
+  /** Locate an unopened room loot chest when safe to collect. */
+  findUnopenedChest?(): { x: number; z: number; distance: number } | null;
   /**
    * Resolve a multi-solution puzzle panel the bot has opened (the game freezes
    * movement behind it). True when an action was taken.
    */
   solveOpenPuzzle?(): boolean;
 
-  nearestGuard(): { x: number; z: number; distance: number } | null;
+  nearestGuard(): AutoplayGuardInfo | null;
   hasDialogue(): boolean;
   /** True while a modal/pause screen freezes player movement. */
   isInputBlocked?(): boolean;
@@ -336,6 +363,7 @@ export class AutoplayController {
     const scene = this.host.getSceneId();
     const state = this.host.getState();
     this.host.markVisited(scene);
+    this.host.spendProgression?.();
     const guard = this.host.nearestGuard();
     const pacifist = this.mode === 'pacifist_shadowhand';
 
@@ -356,6 +384,25 @@ export class AutoplayController {
     if (pending) {
       this.currentGoal = pending.id;
       this.runTask(pending, state, dt);
+      return;
+    }
+
+    // Loot any nearby unopened room chest before departing a cleared room.
+    const chest = this.host.findUnopenedChest?.();
+    if (chest && this.ensureReachable(chest.x, chest.z)) {
+      this.currentGoal = `chest:${scene}`;
+      const arrivedChest = this.host.navigate(chest.x, chest.z, 1.35, dt);
+      if (arrivedChest || chest.distance <= 1.85) {
+        this.sampleWatchdog(false);
+        this.idle();
+        this.actionTimer -= dt * this.speedMultiplier;
+        if (this.actionTimer <= 0) {
+          this.actionTimer = 0.45;
+          this.host.interact();
+        }
+      } else {
+        this.sampleWatchdog(true);
+      }
       return;
     }
 
@@ -440,18 +487,47 @@ export class AutoplayController {
     }
   }
 
-  private combat(guard: { x: number; z: number; distance: number }, dt: number): void {
-    if (guard.distance > 1.15) {
+  private combat(guard: AutoplayGuardInfo, dt: number): void {
+    this.host.faceTarget?.(guard.x, guard.z, dt);
+
+    // Keep clean dueling spacing (~1.4m–1.7m) so the camera frames the enemy
+    // without clipping into their chest mesh.
+    if (guard.distance > 1.65) {
       this.sampleWatchdog(true);
-      this.host.navigate(guard.x, guard.z, 1.0, dt);
+      this.host.navigate(guard.x, guard.z, 1.42, dt);
       return;
     }
-    // Standing still inside melee range to swing is not a navigation stall.
+    // Standing still inside melee range to duel is not a navigation stall.
     this.sampleWatchdog(false);
     this.idle();
+
+    // 1. Active defensive reaction against enemy telegraphs (Parry / Dodge)
+    if (guard.windupTimer && guard.windupTimer > 0 && guard.windupTimer <= 0.44) {
+      if (guard.telegraphKind === 'red_unblockable') {
+        if (this.host.dodge?.()) {
+          this.actionTimer = 0.22;
+          return;
+        }
+      } else if (this.host.parry?.()) {
+        this.actionTimer = 0.18;
+        return;
+      }
+    }
+
+    // 2. Shatter enemy guard stance immediately with Echo Bell or Heavy Cleave
+    if (guard.isGuarding && this.host.breakGuard?.()) {
+      this.actionTimer = 0.28;
+      return;
+    }
+
+    // 3. Weave skills / tonics and fluid 3-hit melee combos
     this.actionTimer -= dt * this.speedMultiplier;
-    if (guard.distance <= 1.55 && this.actionTimer <= 0) {
-      this.actionTimer = 0.42;
+    if (guard.distance <= 1.95 && this.actionTimer <= 0) {
+      if ((guard.isStunned || guard.isBossOrElite) && this.host.castCombatSkill?.()) {
+        this.actionTimer = 0.32;
+        return;
+      }
+      this.actionTimer = 0.26;
       this.host.attack();
     }
   }

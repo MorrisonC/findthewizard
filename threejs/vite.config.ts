@@ -12,7 +12,7 @@ export default defineConfig({
     port: 3000,
     open: false,
     watch: {
-      ignored: ['**/public/audio/**'],
+      ignored: ['**/public/audio/**', '**/playwright-report/**', '**/test-results/**'],
     },
   },
   build: {

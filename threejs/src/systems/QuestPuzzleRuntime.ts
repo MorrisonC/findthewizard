@@ -290,6 +290,13 @@ export class QuestPuzzleRuntime {
   private mirrorDegrees = 0;
   private killCount = 0;
   private humanKillCount = 0;
+  private parryCount = 0;
+  private guardBreakCount = 0;
+  private dodgeCount = 0;
+  private chestCount = 0;
+  private visitedZoneCount = 1;
+  private maxLevel = 1;
+  private readonly bossKills = new Set<string>();
   private jam: SteamJamState | null = null;
 
   constructor(options: QuestPuzzleRuntimeOptions) {
@@ -777,6 +784,38 @@ export class QuestPuzzleRuntime {
 
   // ----------------------------------------------------------- achievements
 
+  public recordParry(): number {
+    this.parryCount += 1;
+    return this.parryCount;
+  }
+
+  public recordGuardBreak(): number {
+    this.guardBreakCount += 1;
+    return this.guardBreakCount;
+  }
+
+  public recordDodge(): number {
+    this.dodgeCount += 1;
+    return this.dodgeCount;
+  }
+
+  public recordChestOpened(): number {
+    this.chestCount += 1;
+    return this.chestCount;
+  }
+
+  public recordZoneCount(count: number): void {
+    if (count > this.visitedZoneCount) this.visitedZoneCount = count;
+  }
+
+  public recordLevelReached(level: number): void {
+    if (level > this.maxLevel) this.maxLevel = level;
+  }
+
+  public recordBossKill(bossId: string): void {
+    this.bossKills.add(bossId);
+  }
+
   public get achievements(): string[] {
     const unlocked: string[] = [];
     if (this.killCount >= 1) unlocked.push('ACH_FIRST_BLOOD');
@@ -785,8 +824,25 @@ export class QuestPuzzleRuntime {
       unlocked.push('ACH_THIEF_TRADECRAFT');
     }
     if (this.solvedPuzzles.size >= 3) unlocked.push('ACH_PUZZLER');
+    if (this.solvedPuzzles.size >= 10) unlocked.push('ACH_MASTER_ILLUSIONIST');
     if (this.shards.size >= 1) unlocked.push('ACH_SHARDKEEPER');
     if (this.completedQuests.size >= 1) unlocked.push('ACH_DEBT_PAID');
+    if (this.completedQuests.size >= 8) unlocked.push('ACH_MASTER_CONTRACTOR');
+    if (this.parryCount >= 1) unlocked.push('ACH_HARMONIC_PARRY');
+    if (this.parryCount >= 5) unlocked.push('ACH_DUELIST_MAESTRO');
+    if (this.guardBreakCount >= 1) unlocked.push('ACH_SHATTERED_GUARD');
+    if (this.dodgeCount >= 2) unlocked.push('ACH_PHANTOM_STEP');
+    if (this.chestCount >= 2) unlocked.push('ACH_RELIC_HUNTER');
+    if (this.visitedZoneCount >= 10) unlocked.push('ACH_CITADEL_CARTOGRAPHER');
+    if (this.visitedZoneCount >= 25) unlocked.push('ACH_VEILKEEP_EXPLORER');
+    if (this.maxLevel >= 3) unlocked.push('ACH_SHADOWHAND_ASCENDANT');
+    if (this.maxLevel >= 6) unlocked.push('ACH_APEX_SHADOWHAND');
+    if (this.bossKills.has('captain') || this.abilities.has('ABILITY_WALL_LEAP')) {
+      unlocked.push('ACH_BARBICAN_BREAKER');
+    }
+    if (this.bossKills.has('vaelor') || this.solvedPuzzles.has('PUZZLE_HOLLOW_GLASS')) {
+      unlocked.push('ACH_ARCHILLUSIONIST_BANE');
+    }
     return unlocked;
   }
 

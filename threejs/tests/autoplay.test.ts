@@ -667,3 +667,78 @@ describe('AutoplayController — optional scenes & MZ1 routing (VK-P8-008)', () 
     expect(controller.bugsFound).toHaveLength(0);
   });
 });
+
+describe('AutoplayController — tactical combat, parrying, dodging, & progression AI', () => {
+  it('parries amber_parriable telegraphs, dodges red_unblockable cleaves, breaks guard stances, and spends progression points', () => {
+    const host = new FakeHost();
+    let parries = 0;
+    let dodges = 0;
+    let guardBreaks = 0;
+    let skillsCast = 0;
+    let progressionCalls = 0;
+    let facedTargets = 0;
+
+    let guardState = {
+      x: 1.2,
+      z: 0,
+      distance: 1.2,
+      isGuarding: false,
+      isStunned: false,
+      telegraphKind: 'amber_parriable' as 'amber_parriable' | 'red_unblockable' | null,
+      windupTimer: 0.30,
+      isBossOrElite: true,
+    };
+
+    host.nearestGuard = () => ({ ...guardState });
+    (host as AutoplayHost).parry = () => {
+      parries++;
+      guardState.windupTimer = 0;
+      return true;
+    };
+    (host as AutoplayHost).dodge = () => {
+      dodges++;
+      guardState.windupTimer = 0;
+      return true;
+    };
+    (host as AutoplayHost).breakGuard = () => {
+      guardBreaks++;
+      guardState.isGuarding = false;
+      return true;
+    };
+    (host as AutoplayHost).castCombatSkill = () => {
+      skillsCast++;
+      return true;
+    };
+    (host as AutoplayHost).faceTarget = () => {
+      facedTargets++;
+    };
+    (host as AutoplayHost).spendProgression = () => {
+      progressionCalls++;
+    };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign', speedMultiplier: 2 });
+
+    // Tick 1: amber_parriable telegraph in parry window -> triggers parry()
+    controller.tick(1 / 60);
+    expect(parries).toBe(1);
+    expect(facedTargets).toBeGreaterThan(0);
+    expect(progressionCalls).toBeGreaterThan(0);
+
+    // Tick 2: red_unblockable telegraph -> triggers dodge()
+    guardState.telegraphKind = 'red_unblockable';
+    guardState.windupTimer = 0.32;
+    controller.tick(1 / 60);
+    expect(dodges).toBe(1);
+
+    // Tick 3: enemy raises guard stance -> triggers breakGuard()
+    guardState.isGuarding = true;
+    controller.tick(1 / 60);
+    expect(guardBreaks).toBe(1);
+
+    // Advance timer so skill weave triggers on stunned/boss target
+    guardState.isStunned = true;
+    runTicks(controller, 25);
+    expect(skillsCast).toBeGreaterThan(0);
+  });
+});
