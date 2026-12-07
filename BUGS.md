@@ -668,6 +668,30 @@ Multi-agent narrative, Blender 5.2 hero prop, and live runtime integration pass:
   - `npm run typecheck` (exit 0), `npm run test` (**22/22 test files, 214/214 tests passed**, including `navigationCollision.test.ts` 17/17, `clearPathOfPlay.test.ts` 5/5, `biomeDressing.test.ts` 7/7, `enemyFactory.test.ts` 13/13, `autoplay.test.ts` 26/26, `autobattler.test.ts` 18/18), `npm run validate:world` (**P0=0 P1=0 P2=0 P3=15, 55/55 reachable**), `npm run build` (**built cleanly in 3.93s**).
   - Headless Chromium Studio QA & Visual Verification (`verify_phase15_studio_qa.mjs`): verified `1 / 55 Explored` initial Citadel Chart, cutaway vs first-person wall visibility toggle, solid `OW1` boiler collider block, `WR1` Anti-Wall-Talk LOS (`blocked_by_wall` behind hearth vs `ok` face-to-face + Steward dialogue opening), **10-room smooth Autoplay campaign sweep (`S00, OW1, OW9, GH1, MZ1, GH2, GH3, HM1, RC1, WR1`, 7 puzzles solved, `bugsCount: 0`, `propOverlapsCount: 0`)**, 6 updated screenshots visually inspected cleanly, and **0 console/page/HTTP errors**.
 
+---
+
+## Autopilot QA v3 (Rubric-Gated `>= 8/10` — Iterations 1–6)
+
+- **Root Issues Diagnosed & Resolved Across Iterations 1–6**:
+  - **VK-QAV3-001 [COLLISION / LIFECYCLE] Stale Door Locks, Compound/Maze Collider Loss & Wall Escapes**:
+    - Consolidated all 8 `MZ1` hedge rows, 2 north arch pillars (`±2.4, -13.0`), and 4 `RC9` gravity levers (`±7, 0` and `±3.2, ±7`) inside `threejs/src/systems/NavigationCollisionSystem.ts` (`ROOM_PROP_COLLIDERS`) and removed one-off `addStaticBox` calls in `buildGenericScene()`, preventing `physics.clearStatic()` from wiping colliders on room revisits; moved `MZ1` ambush stalkers clear of hedge colliders (`(-7.5, -3.0)` / `(7.5, 4.0)`).
+    - Implemented `syncActiveRoomLocks()` in `threejs/src/main.ts` so solving a puzzle (`PUZZLE_MIRROR_LOCK`, `awardPuzzleEconomy`, `autoSolveOpenPuzzle`) or collecting a key/ability immediately calls `refreshRoomColliders()` and opens newly unlocked `DoorFactory` gate handles.
+    - Thickened perimeter walls (`wallHalfThick = 0.65`) and doorway alcove enclosures/floors in `addGenericColliders()`, sub-stepped `RapierPhysics.movePlayer()` (`<= 0.18m` per step) in `PhysicsWorld.ts`, clamped both player (`mainLoop`) and guards (`clampEnemyToRoom`, `applyGuardKnockback`, `pickSafeWraithSpot`) inside room bounds, and aligned `canInteractLineOfSight` compact furniture threshold to `1.35m` while separating chest discovery (`enforceLos = false`) from execution (`enforceLos = true`).
+  - **VK-QAV3-002 [AUTOPILOT / COMBAT] Doorway Disambiguation, Turning-Radius Braking, Heavy Combo & Parry Sync**:
+    - Separated `GH1 -> MZ1` (`x: -1.1, z: -4.8`) from `GH1 -> GH2` (`x: 0, z: -5.0`) in `src/data/doorGraph.ts` and `getEffectiveDoorPos()`, cleared `autoExitTarget` on scene/lifecycle changes, and scaled `exitCooldown`/`lastExitBlockTimer` + `autoNavigate` `steerDt` + near-target braking by `autoplaySpeedScale` (fixing `RC1` orbital circling around `rc1:nails` at `6x` speed and `GH1 -> GH4` nudge overshoot).
+    - Fixed `CombatController.pressAttack('heavy')` to launch step 3 (`Heavy_Combo_Finisher`), synced `tryParry()` (`parryTimer = 0.42s`) deterministically in `mainLoop`, separated enemy `stopDist` (`1.44m`/`1.58m`) from `attackRange = 1.98m`, enforced `>= 1.32m` combat separation + `1.38m–1.65m` backpedal clamping in `AutoplayController.combat()`, and re-anchored `sampleWatchdog` when teleporting targets (`HM1` Mirror Wraith) relocate `+1.5m`.
+  - **VK-QAV3-003 [PROGRESSION / GROUNDING / UI] Depth Scaling, Counter Persistence, Grounding & Modal Layout**:
+    - Passed `zoneDepth` into all remaining `getEnemyCombatProfile` call sites; wired `questRuntime.completeQuest()`, `recordBossKill()`, `recordGuardBreak()`, and serialized all achievement counters in `QuestPuzzleRuntime.ts`.
+    - Grounded enemies/NPCs (`wrapAsGuard`, `orin`, `morvath`, `hazel`, `OW9`, `JC1`) and `MZ1` `hedge_arch_gate.glb` at `Y = 0`; cloned materials in `createBossVaelor` and `AssetLoader.ts`; capped `flashMesh()` subtly (`emissiveIntensity = 0.08`, `<= 120ms`).
+    - Fixed modal overlap with `closeAllModals()`, `body.modal-open .hud-top` fade, compact 3-tier Talent Tree sizing in `index.html`, 2-line wrapped Citadel Chart titles, single-row `#controls-hint`, and synced `hudQuestSub`/`syncTutorialUi`.
+- **Verification (Post-Final-Edit Gate + Iteration #6 Independent Rubric Pass)**:
+  - `npm run typecheck`: exit `0`.
+  - `npm run test` (`vitest run`): **22/22 test files passed, 230/230 tests passed** (incl. `autoplay.test.ts` 38/38, `navigationCollision.test.ts` 21/21, `clearPathOfPlay.test.ts` 5/5).
+  - `npm run validate:world`: **`P0=0 P1=0 P2=0 P3=15`**, **55/55 scenes reachable**.
+  - `npm run build`: clean Vite bundle in `4.19s`.
+  - Live Playwright Autopilot QA (`verify_autopilot_qa_v3.mjs`, `QA_ITER=iter6`): **`visitedCount: 28`**, **`bugsCount: 0`**, **`propOverlapsCount: 0`**, **`hudOverlapsCount: 0`**, **`minCombatDist: 1.388m`**, **`minEngageDist: 1.388m`**, **`parriesLanded: 5`**, **`guardBreaks: 15`**, **`dodgesTriggered: 5`**, **`kills: 6`**, **`solvedPuzzles: 19`**, **`completedQuests: 21`**, **`level: 4`**, **`achievements: 12`**, **`errorsTotal: 0`**.
+  - **Independent Evaluation Scorecard — Iteration #6 (`PASS`)**: Collision & LOS `8/10`, Autopilot Navigation & Flow `8/10`, Tactical Combat AI `9/10`, Combat Pacing & Balance `8/10`, Progression & Achievements `9/10`, Visual & UI Polish `9/10` — **Overall `8.5/10` (All `>= 8/10`)**.
+
 ## Phase 9p — Waystone Attunement & Transition Semantics (2026-12-06)
 
 - VK-P9-018 [FEATURE] The Hedge Maze waystones were only solveable through the

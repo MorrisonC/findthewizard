@@ -13,6 +13,7 @@ import {
   canInteractLineOfSight,
   getRoomPropColliders,
 } from '../src/systems/NavigationCollisionSystem';
+import { QuestPuzzleRuntime } from '../src/systems/QuestPuzzleRuntime';
 import { FORTRESS_EXITS } from '../src/data/doorGraph';
 
 describe('Pathfinder.smoothPath', () => {
@@ -239,6 +240,43 @@ describe('NavigationCollisionSystem.canInteractLineOfSight', () => {
     });
     expect(res).toEqual({ allowed: true, reason: 'ok' });
   });
+
+  it('enforces the 1.35 compact-furniture threshold so larger boxes (hx = 1.4) block LOS', () => {
+    const largeBox: ObstacleRect = { x: 0, z: 0, hx: 1.4, hz: 0.4 };
+    const blockedBetween = canInteractLineOfSight({
+      playerX: 0,
+      playerZ: 1.5,
+      targetX: 0,
+      targetZ: -1.5,
+      maxDist: 4.0,
+      obstacles: [largeBox],
+      exitCooldown: 0,
+    });
+    expect(blockedBetween).toEqual({ allowed: false, reason: 'blocked_by_wall' });
+
+    const blockedEdgeTarget = canInteractLineOfSight({
+      playerX: 0,
+      playerZ: 2.0,
+      targetX: 1.0,
+      targetZ: 0,
+      maxDist: 4.0,
+      obstacles: [largeBox],
+      exitCooldown: 0,
+    });
+    expect(blockedEdgeTarget).toEqual({ allowed: false, reason: 'blocked_by_wall' });
+
+    const compactBox: ObstacleRect = { x: 0, z: 0, hx: 1.3, hz: 0.4 };
+    const allowedCompact = canInteractLineOfSight({
+      playerX: 0,
+      playerZ: 2.0,
+      targetX: 1.0,
+      targetZ: 0,
+      maxDist: 4.0,
+      obstacles: [compactBox],
+      exitCooldown: 0,
+    });
+    expect(allowedCompact).toEqual({ allowed: true, reason: 'ok' });
+  });
 });
 
 describe('NavigationCollisionSystem.getRoomPropColliders', () => {
@@ -301,5 +339,126 @@ describe('NavigationCollisionSystem.getRoomPropColliders', () => {
     expect(isBlockedAt(-3.2, -2.0, wr1Obs)).toBe(false); // steward
     expect(isBlockedAt(3.3, -1.8, wr1Obs)).toBe(false); // kord
     expect(isBlockedAt(-6.2, -2.4, wr1Obs)).toBe(false); // venn
+  });
+
+  it('includes complete collider sets for MZ1 (11), RC9 (4 levers), BQ1 (2 tables), AG1, MH1, and SAN1 passing clearance invariants', () => {
+    const mz1 = getRoomPropColliders('MZ1');
+    expect(mz1).toHaveLength(11);
+    expect(mz1.some((c) => c.tag === 'starmap_pedestal')).toBe(true);
+    expect(mz1.filter((c) => c.tag?.startsWith('hedge_row_'))).toHaveLength(8);
+    expect(mz1.filter((c) => c.tag?.startsWith('arch_pillar_'))).toHaveLength(2);
+
+    const rc9 = getRoomPropColliders('RC9');
+    const rc9Levers = rc9.filter((c) => c.tag?.startsWith('gravity_lever_'));
+    expect(rc9Levers).toHaveLength(4);
+    expect(rc9Levers.map((c) => c.tag).sort()).toEqual([
+      'gravity_lever_e',
+      'gravity_lever_n',
+      'gravity_lever_s',
+      'gravity_lever_w',
+    ]);
+
+    const bq1 = getRoomPropColliders('BQ1');
+    expect(bq1).toHaveLength(2);
+    expect(isBlockedAt(0, 0, bq1)).toBe(false); // bq1:feast center spine clear
+
+    for (const sceneId of ['MZ1', 'RC9', 'BQ1', 'AG1', 'MH1', 'SAN1']) {
+      const exits = FORTRESS_EXITS[sceneId] ?? [];
+      const hasNS = exits.some((d) => Math.abs(d.z) >= 4);
+      const hasEW = exits.some((d) => Math.abs(d.x) >= 4);
+      const colliders = getRoomPropColliders(sceneId);
+      expect(colliders.length).toBeGreaterThan(0);
+
+      for (const spec of colliders) {
+        if (hasNS) expect(Math.abs(spec.x) - spec.hx).toBeGreaterThanOrEqual(1.85);
+        if (hasEW) expect(Math.abs(spec.z) - spec.hz).toBeGreaterThanOrEqual(1.85);
+        for (const door of exits) {
+          const edgeDx = Math.max(0, Math.abs(door.x - spec.x) - spec.hx);
+          const edgeDz = Math.max(0, Math.abs(door.z - spec.z) - spec.hz);
+          expect(Math.hypot(edgeDx, edgeDz)).toBeGreaterThanOrEqual(2.6);
+        }
+      }
+    }
+  });
+
+  it('keeps GH2 north doorway (0, -17.0) and corridor (0, -16.2) -> (0, -18.5) clear once mirror-lock is unlocked', () => {
+    const gh2Props = getRoomPropColliders('GH2');
+    expect(gh2Props.length).toBeGreaterThan(0);
+
+    for (const spec of gh2Props) {
+      const overlapsTrigger =
+        Math.abs(0 - spec.x) <= spec.hx && Math.abs(-17.0 - spec.z) <= spec.hz;
+      expect(overlapsTrigger, `${spec.tag} overlaps (0, -17.0)`).toBe(false);
+    }
+
+    expect(isBlockedAt(0, -17.0, gh2Props)).toBe(false);
+    expect(isBlockedAt(0, -16.2, gh2Props)).toBe(false);
+    expect(isBlockedAt(0, -18.5, gh2Props)).toBe(false);
+    expect(hasLineOfSight({ x: 0, z: -16.2 }, { x: 0, z: -18.5 }, gh2Props)).toBe(true);
+
+    // Mirror-lock unlocked perimeter jambs (|x| >= 2.0 at z = -18.65) keep (0, -17.0) and transit lane clear.
+    const unlockedGh2Obstacles: ObstacleRect[] = [
+      ...gh2Props,
+      { x: -10.65, z: -18.65, hx: 8.65, hz: 0.65 },
+      { x: 10.65, z: -18.65, hx: 8.65, hz: 0.65 },
+      { x: -2.65, z: -18.75, hx: 0.65, hz: 0.75 },
+      { x: 2.65, z: -18.75, hx: 0.65, hz: 0.75 },
+    ];
+    expect(isBlockedAt(0, -17.0, unlockedGh2Obstacles)).toBe(false);
+    expect(hasLineOfSight({ x: 0, z: -16.2 }, { x: 0, z: -18.5 }, unlockedGh2Obstacles)).toBe(true);
+  });
+});
+
+describe('QuestPuzzleRuntime counter serialization', () => {
+  it('serializes, restores, and resets achievement counters and bossKills', () => {
+    const runtime = new QuestPuzzleRuntime({
+      inventory: new Set(),
+      abilities: new Set(),
+      solvedPuzzles: new Set(),
+      stats: {},
+    });
+    runtime.recordParry();
+    runtime.recordParry();
+    runtime.recordGuardBreak();
+    runtime.recordDodge();
+    runtime.recordDodge();
+    runtime.recordChestOpened();
+    runtime.recordZoneCount(12);
+    runtime.recordLevelReached(4);
+    runtime.recordBossKill('captain');
+
+    const snapshot = runtime.serialize();
+    expect(snapshot.parryCount).toBe(2);
+    expect(snapshot.guardBreakCount).toBe(1);
+    expect(snapshot.dodgeCount).toBe(2);
+    expect(snapshot.chestCount).toBe(1);
+    expect(snapshot.visitedZoneCount).toBe(12);
+    expect(snapshot.maxLevel).toBe(4);
+    expect(snapshot.bossKills).toEqual(['captain']);
+
+    const restored = new QuestPuzzleRuntime({
+      inventory: new Set(),
+      abilities: new Set(),
+      solvedPuzzles: new Set(),
+      stats: {},
+    });
+    restored.restore(snapshot);
+    expect(restored.serialize()).toEqual(snapshot);
+    expect(restored.hasAchievement('ACH_HARMONIC_PARRY')).toBe(true);
+    expect(restored.hasAchievement('ACH_SHATTERED_GUARD')).toBe(true);
+    expect(restored.hasAchievement('ACH_PHANTOM_STEP')).toBe(true);
+    expect(restored.hasAchievement('ACH_CITADEL_CARTOGRAPHER')).toBe(true);
+    expect(restored.hasAchievement('ACH_SHADOWHAND_ASCENDANT')).toBe(true);
+    expect(restored.hasAchievement('ACH_BARBICAN_BREAKER')).toBe(true);
+
+    restored.reset();
+    const resetSnap = restored.serialize();
+    expect(resetSnap.parryCount).toBe(0);
+    expect(resetSnap.guardBreakCount).toBe(0);
+    expect(resetSnap.dodgeCount).toBe(0);
+    expect(resetSnap.chestCount).toBe(0);
+    expect(resetSnap.visitedZoneCount).toBe(1);
+    expect(resetSnap.maxLevel).toBe(1);
+    expect(resetSnap.bossKills).toEqual([]);
   });
 });

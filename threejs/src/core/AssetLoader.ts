@@ -17,6 +17,17 @@ export interface AssetRegistryEntry {
 const CACHE = new Map<string, AssetRegistryEntry>();
 const LOADER = new GLTFLoader();
 
+function cloneObjectMaterials(root: THREE.Object3D): void {
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (mesh.isMesh && mesh.material) {
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map((m) => m.clone())
+        : (mesh.material as THREE.Material).clone();
+    }
+  });
+}
+
 export class AssetLoader {
   static async load(url: string): Promise<LoadedModel> {
     let entry = CACHE.get(url);
@@ -41,6 +52,7 @@ export class AssetLoader {
     }
     entry.clones++;
     const clone = SkeletonUtils.clone(entry.gltf.scene) as THREE.Group;
+    cloneObjectMaterials(clone);
     return {
       scene: clone,
       animations: entry.gltf.animations ?? [],
@@ -49,7 +61,9 @@ export class AssetLoader {
   }
 
   static cloneSkinned(cached: LoadedModel): THREE.Group {
-    return SkeletonUtils.clone(cached.scene) as THREE.Group;
+    const clone = SkeletonUtils.clone(cached.scene) as THREE.Group;
+    cloneObjectMaterials(clone);
+    return clone;
   }
 
   static clearCache(): void {

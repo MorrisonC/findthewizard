@@ -145,20 +145,37 @@
       gap: 14px;
       /* Keep the control strip clear of the fixed 150px minimap in the corner. */
       padding-left: 176px;
+      transition: opacity 0.15s ease;
+    }
+    body.modal-open .hud-top {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    body.modal-open .hud-bottom {
+      opacity: 0;
+      pointer-events: none;
     }
     .controls-hint {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 4px 12px;
-      max-width: min(1000px, 64vw);
-      font-size: 12px;
-      line-height: 1.7;
+      gap: 4px 10px;
+      max-width: min(1000px, calc(100vw - 380px));
+      white-space: nowrap;
+      overflow-x: auto;
+      font-size: 11.5px;
+      line-height: 1.5;
       color: #94a3b8;
       background: rgba(15, 23, 42, 0.7);
       border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 8px 14px;
+      padding: 6px 12px;
       border-radius: 6px;
+    }
+    .controls-hint.expanded {
+      flex-wrap: wrap;
+      white-space: normal;
+      overflow-x: visible;
     }
     .controls-hint > span {
       white-space: nowrap;
@@ -179,7 +196,7 @@
     /* Toast Banner */
     .hud-toast {
       position: absolute;
-      top: 174px;
+      top: 206px;
       left: 50%;
       transform: translateX(-50%) translateY(-20px);
       background: rgba(15, 23, 42, 0.95);
@@ -414,7 +431,7 @@
     }
     .hud-zone-banner {
       position: fixed;
-      top: 108px;
+      top: 132px;
       left: 50%;
       transform: translateX(-50%) translateY(-8px);
       background: linear-gradient(180deg, rgba(10, 15, 29, 0.92), rgba(15, 23, 42, 0.88));
@@ -812,7 +829,7 @@
       left: 50%;
       transform: translate(-50%, -50%) scale(0.95);
       width: min(600px, 92vw);
-      max-height: calc(100vh - 40px);
+      max-height: calc(100vh - 80px);
       display: flex;
       flex-direction: column;
       background: rgba(15, 23, 42, 0.98);
@@ -1077,7 +1094,8 @@
       left: 50%;
       transform: translate(-50%, -50%) scale(0.95);
       width: min(920px, 95vw);
-      height: min(640px, 88vh);
+      height: min(640px, calc(100vh - 80px));
+      max-height: calc(100vh - 80px);
       background: #1c1917;
       background-image: radial-gradient(#292524 1.5px, transparent 1.5px);
       background-size: 18px 18px;
@@ -1194,9 +1212,8 @@
       font-size: 13px;
       font-weight: 700;
       color: #f5f5f4;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
+      line-height: 1.25;
     }
     .map-room-status {
       font-size: 10px;
@@ -1315,11 +1332,11 @@
       transform: translate(-50%, -50%);
       width: 820px;
       max-width: 95vw;
-      max-height: 88vh;
+      max-height: calc(100vh - 80px);
       background: radial-gradient(circle at top, #1c1917 0%, #0c0a09 100%);
       border: 2px solid #d4af37;
       border-radius: 10px;
-      padding: 22px;
+      padding: 16px 20px;
       box-shadow: 0 0 50px rgba(0, 0, 0, 0.9), inset 0 0 30px rgba(212, 175, 55, 0.08);
       z-index: 250;
       pointer-events: auto;
@@ -1487,10 +1504,10 @@
       background: rgba(15, 23, 42, 0.7);
       border: 1px solid rgba(71, 85, 105, 0.5);
       border-radius: 6px;
-      padding: 8px;
+      padding: 4px 6px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
     .talent-branch-head {
       font-size: 10px;
@@ -1499,17 +1516,17 @@
       letter-spacing: 1px;
       color: #f59e0b;
       border-bottom: 1px solid rgba(212, 175, 55, 0.25);
-      padding-bottom: 4px;
+      padding-bottom: 3px;
     }
     .talent-node-card {
       background: rgba(30, 41, 59, 0.75);
       border: 1px solid rgba(71, 85, 105, 0.6);
       border-radius: 5px;
-      padding: 6px;
+      padding: 4px 6px;
       font-family: 'Inter', system-ui, sans-serif;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
     .talent-node-card.unlocked {
       border-color: #fbbf24;
@@ -1518,12 +1535,13 @@
     }
     .talent-node-name {
       font-family: 'Cinzel', serif;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
       color: #f8fafc;
     }
     .talent-node-effect {
-      font-size: 10px;
+      font-size: 9.5px;
+      line-height: 1.2;
       color: #38bdf8;
     }
     .talent-unlock-btn, .gear-equip-btn {
@@ -1536,6 +1554,10 @@
       font-size: 10px;
       font-weight: 600;
       cursor: pointer;
+    }
+    .talent-unlock-btn {
+      padding: 2px 5px;
+      font-size: 9.5px;
     }
     .talent-unlock-btn:disabled, .gear-equip-btn:disabled {
       opacity: 0.45;
@@ -2291,27 +2313,27 @@
 
     <div class="hud-bottom">
       <div class="controls-hint" id="controls-hint">
-        <span data-ctrl-group="move">Move <kbd>WASD</kbd></span>
-        <span data-ctrl-group="look">Look <kbd>Mouse</kbd></span>
-        <span data-ctrl-group="interact">Interact <kbd>E</kbd></span>
+        <span data-ctrl-group="move" data-core-ctrl="1">Move <kbd>WASD</kbd></span>
+        <span data-ctrl-group="look" data-core-ctrl="1">Look <kbd>Mouse</kbd></span>
+        <span data-ctrl-group="interact" data-core-ctrl="1">Interact <kbd>E</kbd></span>
         <span data-ctrl-group="move">Sprint <kbd>Shift</kbd></span>
         <span data-ctrl-group="sneak">Sneak <kbd>Ctrl</kbd></span>
-        <span data-ctrl-group="attack">Attack <kbd>Space</kbd></span>
-        <span data-ctrl-group="parry">Parry <kbd>X</kbd></span>
+        <span data-ctrl-group="attack" data-core-ctrl="1">Attack <kbd>Space</kbd></span>
+        <span data-ctrl-group="parry" data-core-ctrl="1">Parry <kbd>X</kbd></span>
         <span data-ctrl-group="combat">Weapon <kbd>T</kbd></span>
         <span data-ctrl-group="combat">Decoy <kbd>G</kbd></span>
         <span data-ctrl-group="dash">Dash <kbd>C</kbd></span>
         <span data-ctrl-group="relics">Rewind <kbd>B</kbd> (RS)</span>
         <span data-ctrl-group="combat">Dart <kbd>V</kbd></span>
         <span data-ctrl-group="look">View <kbd>Z</kbd></span>
-        <span data-ctrl-group="truth_lens">Truth Lens <kbd>Q</kbd></span>
+        <span data-ctrl-group="truth_lens" data-core-ctrl="1">Truth Lens <kbd>Q</kbd></span>
         <span data-ctrl-group="echo_bell">Echo Bell <kbd>F</kbd></span>
         <span data-ctrl-group="inventory">Satchel <kbd>I</kbd></span>
         <span data-ctrl-group="tonic">Tonic <kbd>H</kbd></span>
         <span data-ctrl-group="journal">Journal <kbd>J</kbd></span>
-        <span data-ctrl-group="map">Map <kbd>M</kbd></span>
-        <span>Auto-Battler <kbd>P</kbd></span>
-        <span>Menu <kbd>Esc</kbd></span>
+        <span data-ctrl-group="map" data-core-ctrl="1">Map <kbd>M</kbd></span>
+        <span data-ctrl-group="all">Auto-Battler <kbd>P</kbd></span>
+        <span data-ctrl-group="menus" data-core-ctrl="1">Menu <kbd>Esc</kbd></span>
         <button id="controls-toggle-all" class="controls-toggle-btn" type="button" title="Toggle all controls">[?]</button>
       </div>
       <div class="hud-card" style="font-size: 12px; color: #d4af37">

@@ -356,7 +356,7 @@ export class CombatController {
     }
   }
 
-  public pressAttack(_kind: 'light' | 'heavy' = 'light'): void {
+  public pressAttack(kind: 'light' | 'heavy' = 'light'): void {
     if (this.currentState === 'Dodge_Roll' || this.currentState === 'Hit_Stagger') return;
 
     if (this.isAttackState()) {
@@ -365,7 +365,7 @@ export class CombatController {
       return;
     }
 
-    this.startAttack(1);
+    this.startAttack(kind === 'heavy' ? 3 : 1);
   }
 
   private startAttack(step: 1 | 2 | 3): void {

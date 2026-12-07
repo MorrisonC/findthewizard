@@ -8,7 +8,15 @@ import {
 } from '../src/systems/AutoplayController';
 import { CAMPAIGN_ORDER, SCENE_PLANS, planRoute, type AutoProgressState } from '../src/autobattler/Campaign';
 import { FORTRESS_EXITS, doorRequirementsMet } from '../src/data/doorGraph';
-import { DEFAULT_BOUNDS, findPath, isBlockedAt, type Bounds, type ObstacleRect } from '../src/autobattler/Pathfinder';
+import {
+  DEFAULT_BOUNDS,
+  computeSmoothSteering,
+  findPath,
+  isBlockedAt,
+  type Bounds,
+  type ObstacleRect,
+} from '../src/autobattler/Pathfinder';
+import { getRoomPropColliders } from '../src/systems/NavigationCollisionSystem';
 
 /**
  * A scripted stand-in for the game. It models just enough of the fortress to
@@ -679,9 +687,9 @@ describe('AutoplayController — tactical combat, parrying, dodging, & progressi
     let facedTargets = 0;
 
     let guardState = {
-      x: 1.2,
+      x: 1.45,
       z: 0,
-      distance: 1.2,
+      distance: 1.45,
       isGuarding: false,
       isStunned: false,
       telegraphKind: 'amber_parriable' as 'amber_parriable' | 'red_unblockable' | null,
@@ -740,5 +748,374 @@ describe('AutoplayController — tactical combat, parrying, dodging, & progressi
     guardState.isStunned = true;
     runTicks(controller, 25);
     expect(skillsCast).toBeGreaterThan(0);
+  });
+
+  it('backpedals directly away when guard.distance < 1.38', () => {
+    const host = new FakeHost();
+    host.position = { x: 0, y: 0.6, z: 0 };
+    host.guards.S00 = [{ x: 0.8, z: 0 }];
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign' });
+
+    // At distance 0.8 (< 1.38), Kaelen steps away along -X without attacking yet.
+    controller.tick(1 / 60);
+    expect(host.position.x).toBeLessThan(0);
+    expect(host.attacks).toBe(0);
+
+    // Once backpedaled into the 1.38m-1.65m dueling band, attacks resume cleanly.
+    runTicks(controller, 10);
+    const dist = Math.hypot(0.8 - host.position.x, -host.position.z);
+    expect(dist).toBeGreaterThanOrEqual(1.38);
+    expect(dist).toBeLessThanOrEqual(1.65);
+    expect(host.attacks).toBeGreaterThan(0);
+  });
+
+  it('triggers parry at <= 0.36s windup, suppresses attack while telegraph is <= 0.40s, and ignores premature 0.42s', () => {
+    const host = new FakeHost();
+    let parries = 0;
+    const guardState = {
+      x: 1.48,
+      z: 0,
+      distance: 1.48,
+      isGuarding: false,
+      isStunned: false,
+      telegraphKind: 'amber_parriable' as const,
+      windupTimer: 0.42,
+      isBossOrElite: false,
+    };
+    host.nearestGuard = () => ({ ...guardState });
+    (host as AutoplayHost).parry = () => {
+      parries++;
+      return true;
+    };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign' });
+
+    // At 0.42s, parry waits and attack is still allowed once timer expires.
+    controller.tick(1 / 60);
+    expect(parries).toBe(0);
+    expect(host.attacks).toBe(1);
+
+    // At 0.39s (<= 0.40s), attack() is held so Kaelen does not cancel his upcoming parry.
+    guardState.windupTimer = 0.39;
+    runTicks(controller, 20);
+    expect(parries).toBe(0);
+    expect(host.attacks).toBe(1);
+
+    // At 0.35s (<= 0.36s), parry() fires cleanly and attack() stays suppressed.
+    guardState.windupTimer = 0.35;
+    controller.tick(1 / 60);
+    expect(parries).toBe(1);
+    expect(host.attacks).toBe(1);
+  });
+
+  it('clamps gentle backpedal at distance 1.20 inside room bounds and uses arriveRadius >= 0.18', () => {
+    const host = new FakeHost();
+    const roomBounds: Bounds = { minX: -5.85, maxX: 5.85, minZ: -5.85, maxZ: 5.85 };
+    host.position = { x: -5.75, y: 0.6, z: 0 };
+    host.guards.S00 = [{ x: -4.55, z: 0 }]; // exact distance = 1.20
+    (host as AutoplayHost).getBounds = () => roomBounds;
+
+    const navCalls: { x: number; z: number; arriveRadius: number }[] = [];
+    const origNavigate = host.navigate.bind(host);
+    host.navigate = (x, z, r) => {
+      navCalls.push({ x, z, arriveRadius: r });
+      return origNavigate(x, z, r);
+    };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign' });
+    controller.tick(1 / 60);
+
+    expect(navCalls).toHaveLength(1);
+    expect(navCalls[0].arriveRadius).toBeGreaterThanOrEqual(0.18);
+    expect(navCalls[0].x).toBeGreaterThanOrEqual(roomBounds.minX);
+    expect(navCalls[0].x).toBeLessThanOrEqual(roomBounds.maxX);
+    expect(navCalls[0].z).toBeGreaterThanOrEqual(roomBounds.minZ);
+    expect(navCalls[0].z).toBeLessThanOrEqual(roomBounds.maxZ);
+    expect(host.position.x).toBeGreaterThanOrEqual(roomBounds.minX);
+  });
+
+  it('resets windowTicks on scene change so previous-room stalls do not carry over', () => {
+    const host = new FakeHost();
+    host.blocked = true;
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign' });
+
+    runTicks(controller, 40);
+    expect(controller.getStatus().stuckTicks).toBe(40);
+
+    // Transitioning to a new scene resets the watchdog baseline.
+    host.scene = 'OW1';
+    host.position = { x: 0, y: 0.6, z: -0.2 };
+    host.blocked = false;
+    controller.tick(1 / 60);
+    expect(controller.getStatus().stuckTicks).toBeLessThanOrEqual(1);
+    expect(controller.bugsFound).toHaveLength(0);
+  });
+
+  it('waits cleanly at doorway without wall-pushing while exit cooldown is active and dismisses blocking modals', () => {
+    const host = new GraphFakeHost();
+    host.visited.add('S00');
+    host.finishRoom('S00');
+    host.scene = 'S00';
+    // Already inside doorway approach range of S00 -> OW1 (0, -5.0)
+    host.position = { x: 0, y: 0.6, z: -4.4 };
+    let cooldownActive = true;
+    let dismissed = 0;
+    let navigateCalls = 0;
+    (host as AutoplayHost).isExitCooldownActive = () => cooldownActive;
+    (host as AutoplayHost).dismissBlockingModal = () => {
+      dismissed++;
+      return true;
+    };
+    const origNavigate = host.navigate.bind(host);
+    host.navigate = (x, z, r) => {
+      navigateCalls++;
+      return origNavigate(x, z, r);
+    };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign' });
+    runTicks(controller, 5);
+    expect(dismissed).toBe(5);
+    expect(navigateCalls).toBe(0);
+
+    cooldownActive = false;
+    controller.tick(1 / 60);
+    expect(navigateCalls).toBe(1);
+  });
+
+  it('clamps slightly out-of-bounds start/goal in findPath instead of returning empty path', () => {
+    const walls: ObstacleRect[] = [
+      { x: 0, z: -6.2, hx: 6.5, hz: 0.25 },
+      { x: 0, z: 6.2, hx: 6.5, hz: 0.25 },
+    ];
+    const bounds: Bounds = { minX: -5.85, maxX: 5.85, minZ: -5.85, maxZ: 5.85 };
+    // Start slightly outside bounds (brushed near doorway wall)
+    const path = findPath({ x: 0, z: -6.05 }, { x: 0, z: 2.0 }, walls, bounds);
+    expect(path.length).toBeGreaterThan(0);
+  });
+
+  it('guides cleanly from (3.4, -2.0) to (0, -17.0) across GH2 -> GH3 without oscillating sideways', () => {
+    const host = new GraphFakeHost();
+    for (const id of ['S00', 'OW1', 'OW9', 'GH1', 'MZ1']) {
+      host.visited.add(id);
+      host.finishRoom(id);
+    }
+    host.inventory.add('ITEM_IRON_NAIL');
+    host.solvedPuzzles.add('PUZZLE_MIRROR_LOCK');
+    host.visited.add('GH2');
+    host.scene = 'GH2';
+    // Keep the bot in GH3 once transitioned so we can assert both the transition and destination scene.
+    host.guards.GH3 = [{ x: 0, z: -3.0 }];
+    host.position = { x: 3.4, y: 0.6, z: -2.0 };
+    host.boundsByScene.GH2 = { minX: -17.85, maxX: 17.85, minZ: -17.85, maxZ: 17.85 };
+    host.obstaclesByScene.GH2 = [
+      ...getRoomPropColliders('GH2'),
+      { x: -10.65, z: -18.65, hx: 8.65, hz: 0.65 },
+      { x: 10.65, z: -18.65, hx: 8.65, hz: 0.65 },
+      { x: -2.65, z: -18.75, hx: 0.65, hz: 0.75 },
+      { x: 2.65, z: -18.75, hx: 0.65, hz: 0.75 },
+    ];
+
+    const gh2DoorPos = (to: string): { x: number; z: number } | null => {
+      const door = (FORTRESS_EXITS.GH2 ?? []).find((d) => d.to === to);
+      if (!door) return null;
+      return {
+        x: door.x >= 4 ? 17.0 : door.x <= -4 ? -17.0 : door.x,
+        z: door.z <= -4 ? -17.0 : door.z >= 4 ? 17.0 : door.z,
+      };
+    };
+    const origDoorAt = host.doorAt.bind(host);
+    host.doorAt = (sceneId, to) => (sceneId === 'GH2' ? gh2DoorPos(to) : origDoorAt(sceneId, to));
+
+    let prevDir = { x: 0, z: 0 };
+    const gh2PathTrace: { x: number; z: number }[] = [{ x: host.position.x, z: host.position.z }];
+    const origCheckNavigate = host.navigate.bind(host);
+    host.navigate = (tx, tz, arriveRadius, dt = 1 / 60) => {
+      if (host.scene !== 'GH2') {
+        return origCheckNavigate(tx, tz, arriveRadius);
+      }
+      const dist = Math.hypot(tx - host.position.x, tz - host.position.z);
+      if (dist <= arriveRadius) {
+        prevDir = { x: 0, z: 0 };
+        return true;
+      }
+      const obstacles = host.getObstacles();
+      if (arriveRadius <= 0.15) {
+        const dx = (tx - host.position.x) / dist;
+        const dz = (tz - host.position.z) / dist;
+        host.setInput(dx, dz);
+        prevDir = { x: dx, z: dz };
+      } else {
+        const path = findPath(
+          { x: host.position.x, z: host.position.z },
+          { x: tx, z: tz },
+          obstacles,
+          host.getBounds(),
+        );
+        const waypoints = path.length > 0 ? path : [{ x: tx, z: tz }];
+        const steer = computeSmoothSteering(
+          { x: host.position.x, z: host.position.z },
+          waypoints,
+          prevDir,
+          obstacles,
+          dt,
+        );
+        host.setInput(steer.x, steer.z);
+        prevDir = { x: steer.x, z: steer.z };
+      }
+      gh2PathTrace.push({ x: host.position.x, z: host.position.z });
+
+      const gh3Door = gh2DoorPos('GH3')!;
+      if (Math.hypot(gh3Door.x - host.position.x, gh3Door.z - host.position.z) <= host.exitTriggerRadius) {
+        host.transitions.push('GH2->GH3');
+        host.lastExitFrom = 'GH2';
+        host.lastExitBlockTicks = 240;
+        host.scene = 'GH3';
+        host.position = { x: 0, y: 0.6, z: 2.0 };
+      }
+      return false;
+    };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign', speedMultiplier: 4 });
+    runTicks(controller, 260);
+
+    expect(host.transitions).toContain('GH2->GH3');
+    expect(host.scene).toBe('GH3');
+    expect(controller.bugsFound).toHaveLength(0);
+    expect(controller.getStatus().lastError).toBeNull();
+
+    // Verify no sideways oscillation along X while steering from (3.4, -2.0) to (0, -17.0).
+    let lateralSignFlips = 0;
+    let lastDxSign = 0;
+    for (let i = 1; i < gh2PathTrace.length; i++) {
+      const dx = gh2PathTrace[i].x - gh2PathTrace[i - 1].x;
+      if (Math.abs(dx) < 1e-3) continue;
+      const sign = dx > 0 ? 1 : -1;
+      if (lastDxSign !== 0 && sign !== lastDxSign) lateralSignFlips++;
+      lastDxSign = sign;
+    }
+    expect(lateralSignFlips).toBe(0);
+    expect(gh2PathTrace[gh2PathTrace.length - 1].z).toBeLessThan(-16.2);
+  });
+
+  it('falls through to A* instead of ramming a doorway corner when an obstacle blocks straight-line LOS', () => {
+    const host = new GraphFakeHost();
+    for (const id of ['S00', 'OW1', 'OW9', 'GH1', 'MZ1']) {
+      host.visited.add(id);
+      host.finishRoom(id);
+    }
+    host.inventory.add('ITEM_IRON_NAIL');
+    host.solvedPuzzles.add('PUZZLE_MIRROR_LOCK');
+    host.visited.add('GH2');
+    host.scene = 'GH2';
+    // Within doorDist <= approachDist + 0.35 (1.15m) of (0, -17.0), at z = -17.66 behind a corner obstacle.
+    host.position = { x: 0.9, y: 0.6, z: -17.66 };
+    host.boundsByScene.GH2 = { minX: -17.85, maxX: 17.85, minZ: -17.85, maxZ: 17.85 };
+    host.obstaclesByScene.GH2 = [{ x: 0.45, z: -17.35, hx: 0.25, hz: 0.25 }];
+    host.doorAt = (sceneId, to) => (sceneId === 'GH2' && to === 'GH3' ? { x: 0, z: -17.0 } : null);
+
+    const navCalls: { x: number; z: number; arriveRadius: number }[] = [];
+    const origNavigate = host.navigate.bind(host);
+    host.navigate = (x, z, r) => {
+      navCalls.push({ x, z, arriveRadius: r });
+      return origNavigate(x, z, r);
+    };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign' });
+    controller.tick(1 / 60);
+
+    expect(navCalls).toHaveLength(1);
+    // Must target the A* approach point (0, -16.2) with arriveRadius 0.22 rather than pushing straight into (0, -17.0, 0.1).
+    expect(navCalls[0].arriveRadius).toBeCloseTo(0.22, 5);
+    expect(navCalls[0].x).toBeCloseTo(0, 2);
+    expect(navCalls[0].z).toBeCloseTo(-16.2, 2);
+  });
+
+  it('detects HM1-style lateral wall sliding without net goal progress, nudges at 30 ticks, and files P1 at 90 ticks', () => {
+    const host = new GraphFakeHost();
+    for (const id of CAMPAIGN_ORDER.slice(0, CAMPAIGN_ORDER.indexOf('HM1'))) {
+      host.visited.add(id);
+      host.finishRoom(id);
+    }
+    host.scene = 'HM1';
+    host.visited.add('HM1');
+    host.finishRoom('HM1');
+    // Steering toward north door BQ1 (0, -5.0), but sliding laterally +/-0.12m along X at z = -2.0.
+    host.position = { x: 0, y: 0.6, z: -2.0 };
+    let slideDir = 1;
+    host.navigate = () => {
+      // Simulate lateral wall slide >= 0.05m per tick while z remains pinned against a wall.
+      host.position = { x: slideDir * 0.12, y: 0.6, z: -2.0 };
+      slideDir *= -1;
+      host.setInput(slideDir, 0);
+      return false;
+    };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign' });
+
+    runTicks(controller, 35);
+    expect(host.nudges).toBeGreaterThan(0);
+    expect(controller.getStatus().stuckTicks).toBe(35);
+
+    runTicks(controller, STUCK_TICK_LIMIT - 35);
+    expect(controller.bugsFound).toHaveLength(1);
+    expect(controller.bugsFound[0].scene).toBe('HM1');
+  });
+
+  it('resets watchdog window cleanly when switching currentGoal within the same scene', () => {
+    const host = new FakeHost();
+    host.blocked = true;
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign' });
+
+    runTicks(controller, 45);
+    expect(controller.getStatus().stuckTicks).toBe(45);
+
+    // Completing S00's task switches currentGoal from 's00:...' to 'OW1' travel in the same scene.
+    host.finishRoom('S00');
+    controller.tick(1 / 60);
+    expect(controller.getStatus().stuckTicks).toBe(0);
+    expect(controller.bugsFound).toHaveLength(0);
+  });
+
+  it('re-anchors watchdog cleanly when a teleporting enemy relocates farther away', () => {
+    const host = new FakeHost();
+    host.position = { x: 0, y: 0.6, z: 0 };
+    let wraithPos = { x: 0, z: -2.0 };
+    host.nearestGuard = () => ({
+      x: wraithPos.x,
+      z: wraithPos.z,
+      distance: Math.hypot(wraithPos.x - host.position.x, wraithPos.z - host.position.z),
+      hp: 120,
+      maxHp: 145,
+      isGuarding: false,
+      telegraphKind: null,
+      windupTimer: 0,
+    });
+    host.navigate = (tx, tz) => {
+      const dx = tx - host.position.x;
+      const dz = tz - host.position.z;
+      const d = Math.hypot(dx, dz) || 1;
+      host.position = { x: host.position.x + (dx / d) * 0.2, y: 0.6, z: host.position.z + (dz / d) * 0.2 };
+      host.setInput(dx / d, dz / d);
+      return false;
+    };
+
+    const controller = new AutoplayController(host);
+    controller.start({ mode: 'full_campaign' });
+    runTicks(controller, 40);
+
+    // Mirror Wraith teleports +8m away on hit while Kaelen chases across open floor.
+    wraithPos = { x: 3.5, z: -9.5 };
+    controller.tick(1 / 60);
+    expect(controller.getStatus().stuckTicks).toBe(0);
+    expect(controller.bugsFound).toHaveLength(0);
   });
 });

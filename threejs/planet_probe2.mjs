@@ -1,0 +1,21 @@
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+await page.goto('http://localhost:5199/?autoplay=1', { waitUntil: 'load' });
+await page.waitForFunction(() => window.__veilkeep?.qa !== undefined, null, { timeout: 40000 });
+await page.evaluate(() => window.__veilkeep.autoplay.stop());
+await page.waitForTimeout(400);
+await page.evaluate(() => window.__veilkeep.loadScene('OW9'));
+await page.waitForTimeout(2000);
+const read = () => page.evaluate(() => {
+  const v = window.__veilkeep;
+  const p = v.threeScene.getObjectByName('Orrery_Planet_0');
+  const all = [];
+  v.threeScene.traverse((o) => { if (/^Orrery_Planet_/.test(o.name)) all.push(o.name); });
+  return { x: p ? Number(p.position.x.toFixed(4)) : null, names: all };
+});
+const a = await read();
+await page.waitForTimeout(1200);
+const b = await read();
+console.log(JSON.stringify({ a, b, moved: a.x !== null && Math.abs(b.x - a.x) > 0.001 }, null, 1));
+await browser.close();

@@ -20,6 +20,7 @@ import dialogueData from './data/dialogue.json';
 import { FORTRESS_EXITS, doorRequirementsMet } from './data/doorGraph';
 import {
   CAMPAIGN_ORDER,
+  SCENE_PLANS,
   TOTAL_TASKS,
   completedTaskCount,
   nextGoal,
@@ -28,11 +29,11 @@ import {
   taskReady,
   type AutoProgressState,
 } from './autobattler/Campaign';
-import { computeSmoothSteering, doorApproachPoint, findPath, hasLineOfSight, type ObstacleRect } from './autobattler/Pathfinder';
+import { computeSmoothSteering, doorApproachPoint, findPath, hasLineOfSight, isBlockedAt, type ObstacleRect } from './autobattler/Pathfinder';
 import { AutoplayController, type AutoplayHost, type AutoplayMode } from './systems/AutoplayController';
 import { QuestPuzzleRuntime } from './systems/QuestPuzzleRuntime';
 import { ItemPickupFactory } from './systems/ItemPickupFactory';
-import { createContactShadow, EnemyFactory } from './systems/EnemyFactory';
+import { createContactShadow, EnemyFactory, snapObjectToFloor } from './systems/EnemyFactory';
 import { NpcFactory } from './systems/NpcFactory';
 import {
   canInteractLineOfSight,
@@ -255,6 +256,31 @@ void endingChoicesGrid;
 void isEndingModalOpen;
 
 let toastTimer: number | null = null;
+let qaParriesLanded = 0;
+let qaGuardBreaks = 0;
+let qaDodgesTriggered = 0;
+let qaMinEngageDist: number | null = null;
+let lastModalOpenClass = false;
+
+function syncModalOpenClass(): void {
+  const anyModalOpen =
+    isMapOpen ||
+    isQuestLogOpen ||
+    isCharFolioOpen ||
+    isInventoryOpen ||
+    isLoreOpen ||
+    isPaused ||
+    isCraftingOpen ||
+    isLoreCodexOpen ||
+    isStoryModalOpen ||
+    isEndingModalOpen ||
+    !!activeDialogue ||
+    !!puzzlePanel;
+  if (anyModalOpen !== lastModalOpenClass) {
+    lastModalOpenClass = anyModalOpen;
+    document.body.classList.toggle('modal-open', anyModalOpen);
+  }
+}
 
 function showToast(message: string, duration = 2400): void {
 
@@ -279,6 +305,14 @@ function showToast(message: string, duration = 2400): void {
 function showInteractPrompt(text: string): void {
 
   if (!hudInteract || !hudInteractText) return;
+
+  if (activeDialogue || isStoryModalOpen) {
+    hudInteract.classList.remove('visible');
+    return;
+  }
+
+  const hasStoryBeat = !!hudStoryBeat?.classList.contains('visible');
+  hudInteract.style.bottom = hasStoryBeat ? '86px' : '';
 
   hudInteractText.textContent = text;
 
@@ -342,7 +376,7 @@ function spawnDamagePopup(pos: { x: number; y: number; z: number }, text: string
 
   const x = (tempV.x * 0.5 + 0.5) * window.innerWidth + jitterX;
 
-  const y = (-(tempV.y * 0.5) + 0.5) * window.innerHeight - staggerY;
+  const y = Math.max(120, (-(tempV.y * 0.5) + 0.5) * window.innerHeight - staggerY);
 
   const el = document.createElement('div');
 
@@ -374,23 +408,30 @@ function spawnDamagePopup(pos: { x: number; y: number; z: number }, text: string
 
 }
 
+const FLASH_TARGET_COLOR = new THREE.Color();
+
 function flashMesh(group: THREE.Group, colorHex: number, durationMs = 110): void {
   if (group.userData.__flashTimerId) {
     clearTimeout(group.userData.__flashTimerId as ReturnType<typeof setTimeout>);
   }
   const mats: THREE.MeshStandardMaterial[] = [];
+  FLASH_TARGET_COLOR.setHex(colorHex);
 
   group.traverse((node) => {
-    if (node instanceof THREE.Mesh && node.material && 'emissive' in node.material) {
-      const stdMat = node.material as THREE.MeshStandardMaterial;
+    if (!(node instanceof THREE.Mesh) || !node.material) return;
+    const nodeMats = Array.isArray(node.material) ? node.material : [node.material];
+    for (const rawMat of nodeMats) {
+      if (!rawMat || !('emissive' in rawMat)) continue;
+      const stdMat = rawMat as THREE.MeshStandardMaterial;
       if (!stdMat.userData.__origEmissiveSaved) {
         stdMat.userData.__origEmissiveSaved = true;
         stdMat.userData.__origEmissive = stdMat.emissive.clone();
         stdMat.userData.__origEmissiveIntensity = stdMat.emissiveIntensity;
       }
+      const origEmissive = stdMat.userData.__origEmissive as THREE.Color;
       mats.push(stdMat);
-      stdMat.emissive.setHex(colorHex);
-      stdMat.emissiveIntensity = 0.14;
+      stdMat.emissive.copy(origEmissive).lerp(FLASH_TARGET_COLOR, 0.35);
+      stdMat.emissiveIntensity = 0.08;
     }
   });
 
@@ -571,7 +612,7 @@ function scaleMoonBounty(baseMoons: number): number {
 function syncTutorialUi(): void {
   const step = tutorialDirector.getCurrentStep();
   const autoRunning = autoEnabled || isAutoplayControllerRunning;
-  const showCard = !!step && !tutorialDirector.isComplete() && !autoRunning;
+  const showCard = !!step && !tutorialDirector.isComplete() && !autoRunning && discoveredScenes.size <= 2;
 
   if (tutorialCardEl) {
     tutorialCardEl.classList.toggle('visible', showCard);
@@ -585,23 +626,19 @@ function syncTutorialUi(): void {
   }
 
   if (controlsHintEl) {
+    controlsHintEl.classList.toggle('expanded', showAllControls);
     const items = controlsHintEl.querySelectorAll<HTMLElement>('span[data-ctrl-group]');
     items.forEach((el) => {
       const grp = el.dataset.ctrlGroup as TutorialControlGroup | undefined;
       if (!grp) return;
-      const isCompactCore =
-        grp === 'move' ||
-        grp === 'look' ||
-        grp === 'interact' ||
-        grp === 'combat' ||
-        grp === 'parry' ||
-        grp === ('menus' as TutorialControlGroup);
+      const isCompactCore = el.dataset.coreCtrl === '1';
       const unlocked =
         showAllControls ||
         (autoRunning && isCompactCore) ||
         (tutorialDirector.isComplete() && isCompactCore) ||
-        (tutorialDirector.isControlUnlocked(grp) && isCompactCore) ||
-        (step?.stepNumber === 1 && (grp === 'move' || grp === 'look' || grp === 'interact'));
+        (isCompactCore &&
+          (grp === ('menus' as TutorialControlGroup) || tutorialDirector.isControlUnlocked(grp))) ||
+        (step?.stepNumber === 1 && isCompactCore && (grp === 'move' || grp === 'look' || grp === 'interact'));
       el.style.display = unlocked ? '' : 'none';
     });
   }
@@ -684,6 +721,7 @@ function awardPlayerXp(amount: number, reason: string): ReturnType<ProgressionSy
 
 function handleQuestCompletions(results: QuestCompletionResult[]): void {
   for (const res of results) {
+    questRuntime.completeQuest(res.questId);
     for (const itemId of res.itemIds) {
       inventory.add(itemId);
     }
@@ -697,6 +735,9 @@ function handleQuestCompletions(results: QuestCompletionResult[]): void {
     }
     SoundFX.playPuzzleSolved();
     showToast(`Contract Complete: ${res.title} (+${res.xpReward} XP, +${moons} moons)`);
+  }
+  if (results.length > 0) {
+    syncActiveRoomLocks();
   }
 }
 
@@ -773,6 +814,7 @@ function awardPuzzleEconomy(puzzleId: string): string {
   syncTutorialUi();
   handleQuestCompletions(questChainManager.notifyPuzzleSolved(puzzleId));
   syncWorldStateMilestones(puzzleId);
+  syncActiveRoomLocks();
   awardPlayerXp(45, `puzzle:${puzzleId}`);
   const bonus = townEconomy.awardPuzzleBounty(puzzleId);
   if (!bonus.awarded) return '';
@@ -969,6 +1011,63 @@ function applyRoomStoryMood(id: SceneId): void {
   }
 }
 
+type ModalName =
+  | 'pause'
+  | 'map'
+  | 'questLog'
+  | 'charFolio'
+  | 'inventory'
+  | 'lore'
+  | 'dialogue'
+  | 'storyFocal'
+  | 'crafting'
+  | 'loreCodex'
+  | 'ending';
+
+function closeAllModals(except?: ModalName): void {
+  if (except !== 'pause' && isPaused) {
+    isPaused = false;
+    pauseModal?.classList.remove('visible');
+  }
+  if (except !== 'map' && isMapOpen) {
+    isMapOpen = false;
+    mapModal?.classList.remove('visible');
+  }
+  if (except !== 'questLog' && isQuestLogOpen) {
+    isQuestLogOpen = false;
+    questModal?.classList.remove('visible');
+  }
+  if (except !== 'charFolio' && isCharFolioOpen) {
+    isCharFolioOpen = false;
+    if (charModal) charModal.style.display = 'none';
+  }
+  if (except !== 'inventory' && isInventoryOpen) {
+    isInventoryOpen = false;
+    invModal?.classList.remove('visible');
+  }
+  if (except !== 'lore' && isLoreOpen) {
+    closeLore();
+  }
+  if (except !== 'dialogue' && activeDialogue) {
+    closeDialogue();
+  }
+  if (except !== 'storyFocal' && isStoryModalOpen) {
+    closeStoryFocalModal();
+  }
+  if (except !== 'crafting' && isCraftingOpen) {
+    isCraftingOpen = false;
+    document.getElementById('hud-crafting-modal')?.classList.remove('visible');
+  }
+  if (except !== 'loreCodex' && isLoreCodexOpen) {
+    isLoreCodexOpen = false;
+    document.getElementById('hud-lore-codex-modal')?.classList.remove('visible');
+  }
+  if (except !== 'ending' && isEndingModalOpen) {
+    closeEndingModal();
+  }
+  syncModalOpenClass();
+}
+
 function closeStoryFocalModal(): void {
   if (!isStoryModalOpen) return;
   isStoryModalOpen = false;
@@ -1017,6 +1116,7 @@ function openStoryFocalModal(sceneId: SceneId): void {
   if (!script || !storyFocalModal || !storyFocalTitleEl || !storyFocalPurposeEl || !storyFocalInspectEl || !storyFocalChoicesEl) {
     return;
   }
+  closeAllModals('storyFocal');
   const interaction = script.storyInteraction;
   isStoryModalOpen = true;
   activeStoryModalSceneId = sceneId;
@@ -1510,6 +1610,7 @@ function toggleQuestLog(): void {
   isQuestLogOpen = !isQuestLogOpen;
   if (!questModal) return;
   if (isQuestLogOpen) {
+    closeAllModals('questLog');
     questModal.classList.add('visible');
     SoundFX.playInventoryToggle(true);
     renderQuestObjectives();
@@ -1521,13 +1622,18 @@ function toggleQuestLog(): void {
 
   }
 
+  syncModalOpenClass();
+
 }
 
 function renderQuestObjectives(): void {
   const chainsContainer = document.getElementById('quest-chains-container');
   if (chainsContainer) {
     chainsContainer.innerHTML = '';
-    const active = questChainManager.getActiveQuests();
+    const completedRuntimeIds = new Set(questRuntime.completedQuestIds);
+    const active = questChainManager.getActiveQuests().filter(
+      (q) => !completedRuntimeIds.has(q.id) && !(q.id === 'Q1' && completedRuntimeIds.has('Q_GATEKEEPER_DOUBT')),
+    );
     const board = questChainManager.getAvailableBoardQuests();
     const completed = questChainManager.getCompletedQuests();
 
@@ -1549,7 +1655,7 @@ function renderQuestObjectives(): void {
         const objHtml = q.objectives
           .map((o) => `<div style="font-size:11px;color:${o.completed ? '#10b981' : '#cbd5e1'};text-decoration:${o.completed ? 'line-through' : 'none'};">${o.completed ? '✓' : '○'} ${o.description} (${o.currentCount}/${o.requiredCount})</div>`)
           .join('');
-        card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong style="font-size:12px;color:#fef08a;">${q.id} · ${q.title}</strong><span style="font-size:10px;color:#fbbf24;">${q.rewards.xp} XP · ${q.rewards.moons}m</span></div><div style="font-size:11px;color:#94a3b8;margin:3px 0 5px;">${q.summary}</div>${objHtml}`;
+        card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong style="font-size:12px;color:#fef08a;">${q.title}</strong><span style="font-size:10px;color:#fbbf24;">${q.rewards.xp} XP · ${q.rewards.moons}m</span></div><div style="font-size:11px;color:#94a3b8;margin:3px 0 5px;">${q.summary}</div>${objHtml}`;
         if (showBoardAction) {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -1980,7 +2086,7 @@ function toggleMap(): void {
   if (!mapModal) return;
 
   if (isMapOpen) {
-
+    closeAllModals('map');
     selectedMapSceneId = currentSceneId;
 
     mapModal.classList.add('visible');
@@ -1996,6 +2102,8 @@ function toggleMap(): void {
     SoundFX.playMapToggle(false);
 
   }
+
+  syncModalOpenClass();
 
 }
 
@@ -2281,7 +2389,7 @@ function castShadowStep(): void {
 
   if (mainChar) {
 
-    mainChar.combat.pressDodge(dirX, dirZ);
+    if (mainChar.combat.pressDodge(dirX, dirZ)) qaDodgesTriggered++;
 
     mainChar.combatParticles?.spawnDodgeDust(playerMesh.position, { x: dirX, y: 0, z: dirZ });
 
@@ -2289,7 +2397,7 @@ function castShadowStep(): void {
 
   cameraShake = 0.15;
 
-  flashMesh(playerMesh, 0x7c3aed, 220);
+  flashMesh(playerMesh, 0x7c3aed, 120);
 
   showToast('Spell: Shadow Step');
 
@@ -2405,6 +2513,7 @@ let activeDialogue: { npcKey: string; currentNodeId: string } | null = null;
 function openDialogue(npcKey: string, startNodeId?: string, npcPos?: { x: number; z: number }): void {
   const npcData = (dialogueData as Record<string, any>)[npcKey];
   if (!npcData) return;
+  closeAllModals('dialogue');
   if (npcPos) {
     const yaw = Math.atan2(npcPos.x - playerState.x, npcPos.z - playerState.z);
     if (Number.isFinite(yaw)) {
@@ -2681,6 +2790,8 @@ function chooseDialogueOption(choice: DialogueChoice): void {
     showToast(`Acquired: ${choice.actionPayload.replace(/_/g, ' ').toUpperCase()}`);
 
     awardConviction('empathy', 1, `gift:${activeDialogue?.npcKey ?? choice.actionPayload}`);
+
+    syncActiveRoomLocks();
 
     // Trigger associated room puzzle resolution upon quest dialogue completion
 
@@ -3061,7 +3172,7 @@ function toggleCrafting(): void {
   if (!modal) return;
 
   if (isCraftingOpen) {
-
+    closeAllModals('crafting');
     modal.classList.add('visible');
 
     renderCraftingRecipes();
@@ -3170,6 +3281,8 @@ function brewRecipe(recipeId: string): void {
 
   inventory.add(recipe.result);
 
+  syncActiveRoomLocks();
+
   showToast(`Brewed: ${recipe.name}`);
 
   SoundFX.playPickup();
@@ -3203,7 +3316,7 @@ function toggleLoreCodex(): void {
   if (!modal) return;
 
   if (isLoreCodexOpen) {
-
+    closeAllModals('loreCodex');
     modal.classList.add('visible');
 
     renderLoreCodex();
@@ -3283,7 +3396,7 @@ function toggleInventory(): void {
   if (!invModal) return;
 
   if (isInventoryOpen) {
-
+    closeAllModals('inventory');
     invModal.classList.add('visible');
 
     SoundFX.playInventoryToggle(true);
@@ -3297,6 +3410,8 @@ function toggleInventory(): void {
     SoundFX.playInventoryToggle(false);
 
   }
+
+  syncModalOpenClass();
 
 }
 
@@ -3381,7 +3496,7 @@ function toggleCharacterFolio(): void {
   if (!charModal) return;
 
   if (isCharFolioOpen) {
-
+    closeAllModals('charFolio');
     charModal.style.display = 'block';
 
     SoundFX.playFolioToggle();
@@ -3393,6 +3508,8 @@ function toggleCharacterFolio(): void {
     charModal.style.display = 'none';
 
   }
+
+  syncModalOpenClass();
 
 }
 
@@ -4361,6 +4478,7 @@ const loreObjects: LoreObject[] = [
 ];
 function openLore(obj: LoreObject): void {
   if (!loreModal || !loreModalTitle || !loreText) return;
+  closeAllModals('lore');
   loreModalTitle.textContent = obj.title;
   loreText.textContent = obj.text;
   discoveredLore.add(obj.id);
@@ -4378,12 +4496,15 @@ function togglePause(force?: boolean): void {
   isPaused = force !== undefined ? force : !isPaused;
   if (!pauseModal) return;
   if (isPaused) {
+    closeAllModals('pause');
     pauseModal.classList.add('visible');
   } else {
 
     pauseModal.classList.remove('visible');
 
   }
+
+  syncModalOpenClass();
 
 }
 
@@ -4430,16 +4551,14 @@ btnToggleControlStyle?.addEventListener('click', () => {
 // Harmonic Parry Stance
 function tryParry(): void {
   if (parryTimer > 0) return;
-  parryTimer = 0.35;
+  parryTimer = 0.42;
   parryBadge?.classList.remove('parry-ready');
-  parryBadge?.classList.add('active');
   parryBadge?.classList.add('active');
   const cState = mainChar?.combat.state ?? 'Light_Attack_1';
   const tier: 1 | 2 | 3 = cState === 'Heavy_Combo_Finisher' ? 3 : (cState === 'Light_Attack_2' ? 2 : 1);
   SoundFX.playComboSlash(tier);
-  mainChar.combat.setBlock(true);
-  setTimeout(() => mainChar.combat.setBlock(false), 350);
-  flashMesh(playerMesh, 0xf59e0b, 160);
+  mainChar?.combat.setBlock(true);
+  flashMesh(playerMesh, 0xf59e0b, 110);
 }
 const magicalBushes: {
   mesh: THREE.Group;
@@ -4629,7 +4748,10 @@ const engine = new GameEngine({
 
     }
 
-    if (lastExitBlockTimer > 0) lastExitBlockTimer = Math.max(0, lastExitBlockTimer - dt);
+    const timerSpeedScale = (autoEnabled || autoplayController.running)
+      ? Math.max(1, autoplayController.running ? autoplayController.speed : autoplaySpeedScale)
+      : 1;
+    if (lastExitBlockTimer > 0) lastExitBlockTimer = Math.max(0, lastExitBlockTimer - dt * timerSpeedScale);
     if (roomEntryGraceTimer > 0) roomEntryGraceTimer = Math.max(0, roomEntryGraceTimer - dt);
 
     if (hitstopTimer > 0) {
@@ -4666,6 +4788,16 @@ const engine = new GameEngine({
     if (orinMixer) orinMixer.update(dt);
 
     if (hazelMixer) hazelMixer.update(dt);
+
+    for (const child of activeGroup.children) {
+      const npcHandle = child.userData?.npcHandle as {
+        mixer?: THREE.AnimationMixer | null;
+        update?: (pos: THREE.Vector3, dt: number) => void;
+      } | undefined;
+      if (npcHandle?.update && npcHandle.mixer !== orinMixer && npcHandle.mixer !== hazelMixer) {
+        npcHandle.update(playerMesh.position, dt);
+      }
+    }
 
     mainChar.combat.update(dt);
 
@@ -4717,6 +4849,10 @@ const engine = new GameEngine({
       parryTimer -= dt;
 
       if (parryTimer <= 0) {
+
+        parryTimer = 0;
+
+        mainChar?.combat.setBlock(false);
 
         parryBadge?.classList.remove('active');
 
@@ -4793,7 +4929,7 @@ const engine = new GameEngine({
       playerState.isSprinting = false;
 
       const sneakBonus = progressionSystem.getDerivedBonuses().sneakSpeedMult + lootSystem.getEquipmentBonuses().sneakBonus;
-      playerState.speed = autoEnabled ? 8.6 : (playerState.isSneaking ? 3.2 * sneakBonus : 5.5);
+      playerState.speed = (autoEnabled || autoplayController.running) ? 8.6 : (playerState.isSneaking ? 3.2 * sneakBonus : 5.5);
 
       playerState.stamina = Math.min(playerState.maxStamina, playerState.stamina + 20 * dt);
 
@@ -4896,7 +5032,7 @@ const engine = new GameEngine({
           const comboMult2 = Math.min(2.0, 1.0 + (comboCount - 1) * 0.1);
           g.hp -= Math.round(20 * comboMult2);
           SoundFX.playGlassShatter();
-          flashMesh(g.mesh, 0x67e8f9, 140);
+          flashMesh(g.mesh, 0x67e8f9, 100);
 
           spawnDamagePopup(g.mesh.position, '-20 HP');
 
@@ -4918,15 +5054,17 @@ const engine = new GameEngine({
 
             ];
 
-            const spot = spots[Math.floor(Math.random() * spots.length)];
+            const spot = pickSafeWraithSpot(spots);
 
             g.mesh.position.x = spot.x;
 
             g.mesh.position.z = spot.z;
 
+            clampEnemyToRoom(g);
+
             SoundFX.playWraithTeleport();
 
-            flashMesh(g.mesh, 0xc084fc, 250);
+            flashMesh(g.mesh, 0xc084fc, 120);
 
             spawnDamagePopup(g.mesh.position, 'TELEPORT!', true);
 
@@ -4971,16 +5109,18 @@ const engine = new GameEngine({
 
         const outcome = mainChar ? mainChar.combat.receiveHit({ damage: 14, kind: 'spell' }) : (parryTimer > 0 ? 'parried' : 'hit');
         if (outcome === 'evaded') {
+          qaDodgesTriggered++;
           spawnDamagePopup(playerMesh.position, 'EVADED!', true);
         } else if (outcome === 'parried' || outcome === 'countered' || parryTimer > 0) {
 
+          qaParriesLanded++;
           SoundFX.playParry();
 
           cameraShake = 0.18;
 
           spawnDamagePopup(playerMesh.position, outcome === 'countered' ? 'SPELL DISPELLED!' : 'BOLT REFLECTED!', true);
 
-          flashMesh(playerMesh, 0xf59e0b, 180);
+          flashMesh(playerMesh, 0xf59e0b, 110);
 
           showToast(outcome === 'countered' ? 'Arcane Burst Dispelled Enemy Bolt!' : 'Mirror Bolt Reflected with Harmonic Parry!');
 
@@ -4994,7 +5134,7 @@ const engine = new GameEngine({
 
           spawnDamagePopup(playerMesh.position, '-4 HP (BLOCKED)');
 
-          flashMesh(playerMesh, 0x38bdf8, 140);
+          flashMesh(playerMesh, 0x38bdf8, 100);
 
           updateHUD();
 
@@ -5014,7 +5154,7 @@ const engine = new GameEngine({
 
           spawnDamagePopup(playerMesh.position, '-14 HP');
 
-          flashMesh(playerMesh, 0xef4444, 160);
+          flashMesh(playerMesh, 0xef4444, 110);
 
           updateHUD();
 
@@ -5048,18 +5188,92 @@ const engine = new GameEngine({
 
     let deltaZ = rootMotion.z;
 
+    const isAutomatedLoop = autoEnabled || autoplayController.running;
+    const enemyNearCombat = isAutomatedLoop && activeGuards.some(
+      (g) =>
+        g.sceneId === currentSceneId &&
+        g.state !== 'dead' &&
+        g.hp > 0 &&
+        Math.hypot(g.mesh.position.x - playerState.x, g.mesh.position.z - playerState.z) < 5.5,
+    );
+    const inCombatSlowdown = isAutomatedLoop && (enemyNearCombat || !!mainChar?.combat.isDodging);
+    const combatSpeedScale = inCombatSlowdown ? Math.min(autoplaySpeedScale, 1.6) : autoplaySpeedScale;
+
     if ((smoothMoveX !== 0 || smoothMoveZ !== 0) && !isPaused && !isBusy) {
-      if (autoEnabled || autoplayController.running) {
-        const len = Math.max(1e-5, Math.hypot(smoothMoveX, smoothMoveZ));
-        deltaX += (smoothMoveX / len) * playerState.speed * dt * autoplaySpeedScale;
-        deltaZ += (smoothMoveZ / len) * playerState.speed * dt * autoplaySpeedScale;
+      if (isAutomatedLoop) {
+        const len = Math.hypot(smoothMoveX, smoothMoveZ);
+        const scale = len > 1.0 ? 1.0 / len : 1.0;
+        deltaX += smoothMoveX * scale * playerState.speed * dt * combatSpeedScale;
+        deltaZ += smoothMoveZ * scale * playerState.speed * dt * combatSpeedScale;
       } else {
         deltaX += smoothMoveX * playerState.speed * dt * autoplaySpeedScale;
         deltaZ += smoothMoveZ * playerState.speed * dt * autoplaySpeedScale;
       }
     }
+    if (isAutomatedLoop) {
+      const maxAutoStep = inCombatSlowdown ? 0.18 : 0.34;
+      const deltaMag = Math.hypot(deltaX, deltaZ);
+      if (deltaMag > maxAutoStep) {
+        const capScale = maxAutoStep / deltaMag;
+        deltaX *= capScale;
+        deltaZ *= capScale;
+      }
+    }
 
     nextPos = physics.movePlayer(deltaX, deltaZ);
+    {
+      const { hw, hh } = getRoomHalfExtents(currentSceneId);
+      const limX = Math.abs(nextPos.z) <= 1.85 ? hw + 0.6 : hw - 0.2;
+      const limZ = Math.abs(nextPos.x) <= 1.85 ? hh + 0.6 : hh - 0.2;
+      const clampedX = THREE.MathUtils.clamp(nextPos.x, -limX, limX);
+      const clampedZ = THREE.MathUtils.clamp(nextPos.z, -limZ, limZ);
+      if (clampedX !== nextPos.x || clampedZ !== nextPos.z) {
+        nextPos.x = clampedX;
+        nextPos.z = clampedZ;
+        physics.teleportPlayer({ x: clampedX, y: PLAYER_CAPSULE_Y, z: clampedZ });
+      }
+    }
+    if (isAutomatedLoop && !mainChar?.combat.isDodging) {
+      const { hw, hh } = getRoomHalfExtents(currentSceneId);
+      const minX = -hw + 0.35;
+      const maxX = hw - 0.35;
+      const minZ = -hh + 0.35;
+      const maxZ = hh - 0.35;
+      let sepX = nextPos.x;
+      let sepZ = nextPos.z;
+      let separated = false;
+      for (const g of activeGuards) {
+        if (g.sceneId !== currentSceneId || g.state === 'dead' || g.hp <= 0) continue;
+        const dx = sepX - g.mesh.position.x;
+        const dz = sepZ - g.mesh.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 1.32) {
+          const nx = dist > 1e-4 ? dx / dist : 1;
+          const nz = dist > 1e-4 ? dz / dist : 0;
+          const candidates: [number, number][] = [
+            [nx, nz],
+            [-nz, nx],
+            [nz, -nx],
+            [-nx, -nz],
+          ];
+          for (const [cx, cz] of candidates) {
+            const pushedX = THREE.MathUtils.clamp(g.mesh.position.x + cx * 1.34, minX, maxX);
+            const pushedZ = THREE.MathUtils.clamp(g.mesh.position.z + cz * 1.34, minZ, maxZ);
+            if (!physics.isInsideStatic(pushedX, 0.7, pushedZ, 0.28)) {
+              sepX = pushedX;
+              sepZ = pushedZ;
+              separated = true;
+              break;
+            }
+          }
+        }
+      }
+      if (separated) {
+        nextPos.x = sepX;
+        nextPos.z = sepZ;
+        physics.teleportPlayer({ x: sepX, y: PLAYER_CAPSULE_Y, z: sepZ });
+      }
+    }
     playerState.x = nextPos.x;
     playerState.z = nextPos.z;
     // Record position history for retrocausal rewind (Relativity Cloister)
@@ -5975,6 +6189,7 @@ const engine = new GameEngine({
       }
     }
     if (!hasPrompt) hideInteractPrompt();
+    syncModalOpenClass();
     updateStoryRuntime(dt);
     if (pendingAsyncBatchTimer > 0) {
       pendingAsyncBatchTimer -= dt;
@@ -5992,7 +6207,15 @@ const engine = new GameEngine({
     if (currentSceneId === 'SAN1' && cynthiaCrystal) {
       cynthiaCrystal.rotation.y += 0.8 * dt;
     }
-    for (const g of activeGuards) updateGuard(g, dt);
+    for (const g of activeGuards) {
+      updateGuard(g, dt);
+      if (g.sceneId === currentSceneId && g.state !== 'dead' && g.hp > 0) {
+        const dist = Math.hypot(g.mesh.position.x - playerState.x, g.mesh.position.z - playerState.z);
+        if (dist < 4.0 && (qaMinEngageDist === null || dist < qaMinEngageDist)) {
+          qaMinEngageDist = dist;
+        }
+      }
+    }
     // Update detection meter HUD
     const detEl = document.getElementById('hud-detection');
     const detFill = document.getElementById('hud-detection-fill');
@@ -6002,7 +6225,7 @@ const engine = new GameEngine({
       detFill.style.width = (maxDet * 100) + '%';
       detEl.style.opacity = maxDet > 0.05 ? '1' : '0';
     }
-    if (exitCooldown > 0) exitCooldown -= dt;
+    if (exitCooldown > 0) exitCooldown = Math.max(0, exitCooldown - dt * timerSpeedScale);
     if (lockedMessageCooldown > 0) lockedMessageCooldown -= dt;
     checkExits();
   },
@@ -6175,11 +6398,17 @@ function updateHiddenChestsVisibility(): void {
   }
 }
 
-function findNearbyUnopenedChest(sceneId: SceneId, x: number, z: number, radius = 2.3): MountedLootChest | null {
+function findNearbyUnopenedChest(
+  sceneId: SceneId,
+  x: number,
+  z: number,
+  radius = 2.6,
+  enforceLos = true,
+): MountedLootChest | null {
   const list = mountedChestsByScene.get(sceneId);
   if (!list) return null;
   let best: { entry: MountedLootChest; d: number } | null = null;
-  const obs = autoObstacles();
+  const obs = enforceLos ? autoObstacles() : [];
   for (const entry of list) {
     if (lootSystem.isChestOpened(entry.spec.id)) continue;
     if (!entry.group.visible) continue;
@@ -6187,17 +6416,19 @@ function findNearbyUnopenedChest(sceneId: SceneId, x: number, z: number, radius 
     const tz = entry.spec.position[2];
     const d = Math.hypot(tx - x, tz - z);
     if (d > radius) continue;
-    const los = canInteractLineOfSight({
-      playerX: x,
-      playerZ: z,
-      targetX: tx,
-      targetZ: tz,
-      maxDist: radius,
-      obstacles: obs,
-      exitCooldown,
-      targetClearanceRadius: 0.75,
-    });
-    if (!los.allowed) continue;
+    if (enforceLos) {
+      const los = canInteractLineOfSight({
+        playerX: x,
+        playerZ: z,
+        targetX: tx,
+        targetZ: tz,
+        maxDist: radius,
+        obstacles: obs,
+        exitCooldown,
+        targetClearanceRadius: 0.75,
+      });
+      if (!los.allowed) continue;
+    }
     if (!best || d < best.d) {
       best = { entry, d };
     }
@@ -6231,6 +6462,7 @@ function triggerChestOpen(chestId: string): OpenChestResult {
     if (gear.linkedItemId) inventory.add(gear.linkedItemId);
     lootSystem.equipItem(gear.id);
   }
+  syncActiveRoomLocks();
 
   const moons = scaleMoonBounty(res.moonsReward);
   if (moons > 0) {
@@ -6531,6 +6763,23 @@ s00Group.add(courtyardScene);
 let s00VinesMerged = false;
 let s00VineMergeAttempts = 0;
 let s00VineMergeTimer = 0;
+
+/** GLB primitive splitting can yield a node and a same-named child mesh; make
+ * the child unique so name lookups and lookups-by-name target the animated node. */
+function disambiguatePrimitiveNames(root: THREE.Object3D): void {
+  // GLB primitive splitting can produce several objects with the same name
+  // (cousins as well as parent/child). Keep the first canonical so name
+  // lookups resolve to one animated object, and suffix the rest.
+  const seen = new Set<string>();
+  root.traverse((node) => {
+    if (!node.name) return;
+    if (seen.has(node.name)) {
+      node.name = `${node.name}_prim`;
+    } else {
+      seen.add(node.name);
+    }
+  });
+}
 
 function createMagicalBush(x: number, z: number, scaleMultiplier = 1.0): void {
 
@@ -6855,7 +7104,6 @@ function wrapAsGuard(handle: unknown, sceneId: SceneId, x: number, z: number, ca
   };
   const mesh = (h.mesh ?? h.group) as THREE.Group;
   mesh.userData.dynamic = true;
-  mesh.position.set(x, 0.6, z);
 
   mesh.traverse((node) => {
 
@@ -6877,6 +7125,8 @@ function wrapAsGuard(handle: unknown, sceneId: SceneId, x: number, z: number, ca
 
   const zoneDepth = Math.max(0, Math.floor(CAMPAIGN_ORDER.indexOf(sceneId) / 4));
   const combatKind = mapArchetypeToCombatKind(h.archetype, captainFlag, h.archetype === 'mirror_wraith', sceneId);
+  mesh.position.set(x, 0, z);
+  snapObjectToFloor(mesh, 0, combatKind === 'wraith', combatKind === 'wraith' ? 0.65 : 0);
   const profile = getEnemyCombatProfile(combatKind, zoneDepth);
   const resolvedHp = Math.max(hp ?? 0, h.maxHp ?? 0, profile.maxHp);
   const resolvedPoise = Math.max(h.maxPoise ?? 0, profile.maxPoise);
@@ -6906,7 +7156,7 @@ function wrapAsGuard(handle: unknown, sceneId: SceneId, x: number, z: number, ca
 
     maxHp: resolvedHp,
 
-    patrol: [new THREE.Vector3(Math.max(-13, x - 2.2), 0.6, z), new THREE.Vector3(Math.min(13, x + 2.2), 0.6, z)],
+    patrol: [new THREE.Vector3(Math.max(-13, x - 2.2), mesh.position.y, z), new THREE.Vector3(Math.min(13, x + 2.2), mesh.position.y, z)],
 
     patrolIndex: 0,
 
@@ -7093,7 +7343,8 @@ function createMirrorWraith(sceneId: SceneId, x: number, z: number): Guard {
   fillEl.style.background = 'linear-gradient(90deg, #a855f7, #6366f1)';
   barEl.appendChild(fillEl);
   damageContainer?.appendChild(barEl);
-  const wraithProfile = getEnemyCombatProfile('wraith');
+  const zoneDepth = Math.max(0, Math.floor(CAMPAIGN_ORDER.indexOf(sceneId) / 4));
+  const wraithProfile = getEnemyCombatProfile('wraith', zoneDepth);
   const wraithGuard: Guard = {
     sceneId,
     mesh,
@@ -7144,7 +7395,11 @@ function createBossVaelor(sceneId: SceneId, x: number, z: number): Guard {
     if (node instanceof THREE.Mesh) {
       node.castShadow = true;
       node.receiveShadow = true;
-
+      if (node.material) {
+        node.material = Array.isArray(node.material)
+          ? node.material.map((m) => m.clone())
+          : (node.material as THREE.Material).clone();
+      }
     }
   });
   let mixer: THREE.AnimationMixer | undefined;
@@ -7170,7 +7425,8 @@ function createBossVaelor(sceneId: SceneId, x: number, z: number): Guard {
   fillEl.style.background = 'linear-gradient(90deg, #f59e0b, #ef4444)';
   barEl.appendChild(fillEl);
   damageContainer?.appendChild(barEl);
-  const vaelorProfile = getEnemyCombatProfile('vaelor');
+  const zoneDepth = Math.max(0, Math.floor(CAMPAIGN_ORDER.indexOf(sceneId) / 4));
+  const vaelorProfile = getEnemyCombatProfile('vaelor', zoneDepth);
   const bossGuard: Guard = {
     sceneId,
     mesh,
@@ -7862,6 +8118,12 @@ function addRoomPerimeterArchitecture(group: THREE.Group, id: SceneId): void {
 
  * air, leaving a floating wooden slab across the doorway.
  */
+interface ExitGateEntry {
+  exit: ExitTrigger;
+  open: () => void;
+}
+const activeRoomExitGates: ExitGateEntry[] = [];
+
 function spawnExitPortal(
 
   group: THREE.Group,
@@ -7893,6 +8155,16 @@ function spawnExitPortal(
     gate.rotation.y = rotY;
     gate.traverse((node) => { if (node instanceof THREE.Mesh) node.castShadow = true; });
     group.add(gate);
+    const gateEntry: ExitGateEntry = {
+      exit,
+      open: () => { void h.open(); },
+    };
+    const exitGates = (group.userData.exitGates as ExitGateEntry[] | undefined) ?? [];
+    exitGates.push(gateEntry);
+    group.userData.exitGates = exitGates;
+    if (group === activeGroup) {
+      activeRoomExitGates.push(gateEntry);
+    }
     if (requirementsMet(exit.requires)) void h.open();
   }).catch(() => { });
 }
@@ -7936,6 +8208,7 @@ let jc1Orbs: THREE.Object3D[] = [];
 let ow9Beam: THREE.Mesh | null = null;
 function buildGenericScene(id: SceneId): THREE.Group {
   currentBuildingSceneId = id;
+  const sceneZoneDepth = Math.max(0, Math.floor(CAMPAIGN_ORDER.indexOf(id) / 4));
   const group = new THREE.Group();
 
   const isCustomCompound = id === 'MH1' || id === 'SAN1' || id === 'BQ1' || id === 'AG1';
@@ -8017,7 +8290,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
       orinMesh = SkeletonUtils.clone(orinModel) as THREE.Group;
       orinMesh.userData.dynamic = true;
-      orinMesh.position.set(-2.2, 0.6, -1.8);
+      orinMesh.position.set(-2.2, 0, -1.8);
       orinMesh.scale.setScalar(1.05);
       orinMesh.traverse((node) => {
         if (node instanceof THREE.Mesh) {
@@ -8025,6 +8298,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
           node.receiveShadow = true;
         }
       });
+      snapObjectToFloor(orinMesh, 0);
 
       if (orinAnimations.length > 0) {
         orinMixer = new THREE.AnimationMixer(orinMesh);
@@ -8051,7 +8325,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
     group.add(boilerOW1);
 
     try {
-      const ow1Prof = getEnemyCombatProfile('stalker');
+      const ow1Prof = getEnemyCombatProfile('stalker', sceneZoneDepth);
       const ow1Handle = EnemyFactory.spawnSync('ENC_OW1_SENTRY', 'OW1', { x: 4.2, y: 0, z: -3.5 }, {
         archetype: 'iron_stalker',
         isBoss: false,
@@ -8103,8 +8377,8 @@ function buildGenericScene(id: SceneId): THREE.Group {
     // room already sees him. A one-microtask delay here let the autoplay mark
     // GH3 cleared before the captain existed, skipping the key and wall leap.
     try {
-      const capProf = getEnemyCombatProfile('captain');
-      const captainHandle = EnemyFactory.spawnSync('ENC_GH3_CAPTAIN', 'GH3', { x: 2.8, y: 1.2, z: -4.2 }, {
+      const capProf = getEnemyCombatProfile('captain', sceneZoneDepth);
+      const captainHandle = EnemyFactory.spawnSync('ENC_GH3_CAPTAIN', 'GH3', { x: 2.8, y: 0, z: -4.2 }, {
         baseHp: capProf.maxHp,
         basePoise: capProf.maxPoise,
       });
@@ -8234,7 +8508,8 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     morvathMesh = makeGuardMesh(0x7e22ce);
 
-    morvathMesh.position.set(1.6, 0.6, -1.8);
+    morvathMesh.position.set(1.6, 0, -1.8);
+    snapObjectToFloor(morvathMesh, 0);
 
     const morvathLight = new THREE.PointLight(0xca8a04, 1.2, 4);
 
@@ -8407,9 +8682,10 @@ function buildGenericScene(id: SceneId): THREE.Group {
     hazelMesh = SkeletonUtils.clone(hazelModel) as THREE.Group;
     hazelMesh.userData.dynamic = true;
 
-    hazelMesh.position.set(1.8, 0.6, -1.8);
+    hazelMesh.position.set(1.8, 0, -1.8);
 
     hazelMesh.scale.setScalar(1.0);
+    snapObjectToFloor(hazelMesh, 0);
 
     hazelMesh.traverse((node) => {
 
@@ -8490,8 +8766,8 @@ function buildGenericScene(id: SceneId): THREE.Group {
     // Vaelor: same synchronous registration contract as the GH3 captain, so
     // the first tick of a freshly built arena already sees the boss.
     try {
-      const vaelorProf = getEnemyCombatProfile('vaelor');
-      const vaelorHandle = EnemyFactory.spawnSync('ENC_SAN1_VAELOR', 'SAN1', { x: 0, y: 1.2, z: -3.6 }, {
+      const vaelorProf = getEnemyCombatProfile('vaelor', sceneZoneDepth);
+      const vaelorHandle = EnemyFactory.spawnSync('ENC_SAN1_VAELOR', 'SAN1', { x: 0, y: 0, z: -3.6 }, {
         baseHp: vaelorProf.maxHp,
         basePoise: vaelorProf.maxPoise,
       });
@@ -8519,7 +8795,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
     group.add(shell);
 
     try {
-      const execProf = getEnemyCombatProfile('executioner');
+      const execProf = getEnemyCombatProfile('executioner', sceneZoneDepth);
       const co1Handle = EnemyFactory.spawnSync('ENC_CO1_EXECUTIONER', 'CO1', { x: 3.6, y: 0, z: -2.5 }, {
         archetype: 'heavy_executioner',
         isBoss: false,
@@ -8704,7 +8980,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     if (id === 'U2' || id === 'U4') {
       try {
-        const uProf = getEnemyCombatProfile(id === 'U4' ? 'wraith' : 'executioner');
+        const uProf = getEnemyCombatProfile(id === 'U4' ? 'wraith' : 'executioner', sceneZoneDepth);
         const uHandle = EnemyFactory.spawnSync(`ENC_${id}_GUARD`, id, { x: 4.5, y: 0, z: -3.0 }, {
           archetype: id === 'U4' ? 'mirror_wraith' : 'heavy_executioner',
           isBoss: false,
@@ -8759,7 +9035,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     group.add(chest);
     try {
-      const trProf = getEnemyCombatProfile(id === 'TR4' ? 'executioner' : 'archer');
+      const trProf = getEnemyCombatProfile(id === 'TR4' ? 'executioner' : 'archer', sceneZoneDepth);
       const trHandle = EnemyFactory.spawnSync(`ENC_${id}_CURATOR`, id, { x: 4.5, y: 0, z: -3.0 }, {
         archetype: id === 'TR4' ? 'heavy_executioner' : 'lantern_archer',
         isBoss: false,
@@ -8873,7 +9149,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
     wardenDesk.position.set(-3.8, 0, -2.0);
     group.add(wardenDesk);
     try {
-      const pbProf = getEnemyCombatProfile(id === 'PB4' ? 'executioner' : 'stalker');
+      const pbProf = getEnemyCombatProfile(id === 'PB4' ? 'executioner' : 'stalker', sceneZoneDepth);
       const pbHandle = EnemyFactory.spawnSync(`ENC_${id}_JAILER`, id, { x: 4.2, y: 0, z: -3.0 }, {
         archetype: id === 'PB4' ? 'heavy_executioner' : 'iron_stalker',
         isBoss: false,
@@ -8914,6 +9190,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
         .filter((child) => child.userData.Orrery_DuplicateGuard || child.name === 'Orrery_Root')
         .forEach((child) => group.remove(child));
       const armillary = SkeletonUtils.clone(gltf.scene) as THREE.Group;
+      disambiguatePrimitiveNames(armillary);
       armillary.name = 'Orrery_Root';
       armillary.userData.Orrery_DuplicateGuard = true;
       armillary.userData.dynamic = true;
@@ -8926,8 +9203,8 @@ function buildGenericScene(id: SceneId): THREE.Group {
         node.castShadow = true;
         node.receiveShadow = true;
 
-        if (/^Orrery_Ring_/.test(node.name)) ow9Rings.push(node);
-        if (/^Orrery_Planet_/.test(node.name)) ow9Planets.push(node);
+        if (/^Orrery_Ring_\d+$/.test(node.name)) ow9Rings.push(node);
+        if (/^Orrery_Planet_\d+$/.test(node.name)) ow9Planets.push(node);
       });
 
       group.add(armillary);
@@ -8950,7 +9227,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     group.add(ow9Beam);
 
-    void NpcFactory.spawn('npc_astromancer_zephyra', { x: -2.8, y: 0.6, z: -1.2 }).then((n) => { n.group.userData.dynamic = true; n.group.rotation.y = Math.PI * 0.5; group.add(n.group); }).catch(() => { });
+    void NpcFactory.spawn('npc_astromancer_zephyra', { x: -2.8, y: 0, z: -1.2 }).then((n) => { n.group.userData.dynamic = true; n.group.rotation.y = Math.PI * 0.5; group.add(n.group); }).catch(() => { });
 
     const ow9Lore = loreObjects.find((l) => l.sceneId === id);
 
@@ -8969,6 +9246,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
         .filter((child) => child.userData.Jester_Plinth_DuplicateGuard || child.name === 'Jester_PlinthRoot')
         .forEach((child) => group.remove(child));
       const plinth = SkeletonUtils.clone(gltf.scene) as THREE.Group;
+      disambiguatePrimitiveNames(plinth);
       plinth.name = 'Jester_PlinthRoot';
       plinth.userData.Jester_Plinth_DuplicateGuard = true;
       plinth.userData.dynamic = true;
@@ -8982,7 +9260,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
         node.receiveShadow = true;
 
-        if (/^Jester_Orb_/.test(node.name)) jc1Orbs.push(node);
+        if (/^Jester_Orb_\d+$/.test(node.name)) jc1Orbs.push(node);
 
       });
 
@@ -9046,7 +9324,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     }
 
-    void NpcFactory.spawn('npc_ringmaster_valenti', { x: 0, y: 0.6, z: -3 }).then((n) => { n.group.userData.dynamic = true; group.add(n.group); }).catch(() => { });
+    void NpcFactory.spawn('npc_ringmaster_valenti', { x: 0, y: 0, z: -3 }).then((n) => { n.group.userData.dynamic = true; group.add(n.group); }).catch(() => { });
 
     const jcLight = new THREE.PointLight(0xfbbf24, 1.6, 14);
 
@@ -9080,8 +9358,6 @@ function buildGenericScene(id: SceneId): THREE.Group {
       const hz = -9 + (i % 4) * 6;
 
       hedgeSlots.push({ x: hx, z: hz });
-
-      physics.addStaticBox(0.45, 1.1, 2.0, hx, 1.1, hz);
 
     }
 
@@ -9118,6 +9394,11 @@ function buildGenericScene(id: SceneId): THREE.Group {
       const archGate = SkeletonUtils.clone(gltf.scene) as THREE.Group;
 
       archGate.position.set(0, 0, -16.4);
+      archGate.updateMatrixWorld(true);
+      const archBox = new THREE.Box3().setFromObject(archGate);
+      if (Number.isFinite(archBox.min.y)) {
+        archGate.position.y -= archBox.min.y;
+      }
 
       archGate.traverse((node) => {
 
@@ -9132,12 +9413,6 @@ function buildGenericScene(id: SceneId): THREE.Group {
       group.add(archGate);
 
     }).catch(() => { });
-
-    // Pillars are solid so the arch reads as a gate, not a picture frame.
-
-    physics.addStaticBox(0.48, 1.5, 0.5, -2.1, 1.5, -13);
-
-    physics.addStaticBox(0.48, 1.5, 0.5, 2.1, 1.5, -13);
 
     void PuzzleFactory.spawn('starmap_pedestal', { x: 3.4, y: 0, z: 0 }).then((p) => { p.group.userData.dynamic = true; group.add(p.group); }).catch(() => { });
 
@@ -9211,11 +9486,11 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     // the corridor, matching the GDD maze encounter-pod design.
 
-    const hedgeStalkerA = createGuard('MZ1', -5.5, -3, false);
+    const hedgeStalkerA = createGuard('MZ1', -7.5, -3.0, false);
 
     group.add(hedgeStalkerA.mesh);
 
-    const hedgeStalkerB = createGuard('MZ1', 5.5, 4, false);
+    const hedgeStalkerB = createGuard('MZ1', 7.5, 4.0, false);
 
     group.add(hedgeStalkerB.mesh);
 
@@ -9242,7 +9517,7 @@ function buildGenericScene(id: SceneId): THREE.Group {
 
     void gltfLoader.loadAsync('assets/models/props/gravity_lever.glb').then((gltf) => {
 
-      const spots: Array<[number, number, number]> = [[-7, 0, 0,], [7, 0, Math.PI], [0, -7, Math.PI / 2], [0, 7, -Math.PI / 2]].map(
+      const spots: Array<[number, number, number]> = [[-7, 0, 0], [7, 0, Math.PI], [-3.2, -7, Math.PI / 2], [3.2, 7, -Math.PI / 2]].map(
 
         ([x, z, rot]) => [x, z, rot] as [number, number, number],
 
@@ -9267,8 +9542,6 @@ function buildGenericScene(id: SceneId): THREE.Group {
         });
 
         group.add(lever);
-
-        physics.addStaticBox(0.42, 0.4, 0.42, lx, 0.4, lz);
 
       }
 
@@ -9453,6 +9726,10 @@ function getEffectiveDoorPos(sceneId: SceneId | string, door: { x: number; z: nu
 
   }
 
+  if (sceneId === 'GH1' && Math.abs(door.z) >= 4.0) {
+    return { x: door.x, z: door.z <= -4.0 ? -hh + 1.0 : hh - 1.0 };
+  }
+
   let effX = door.x;
 
   let effZ = door.z;
@@ -9506,105 +9783,95 @@ function getTransitionSpawn(
 
 function addGenericColliders(): void {
   const { hw, hh, isExpanded } = getRoomHalfExtents(currentSceneId);
+  const wallHalfThick = 0.65;
   // Floor static box
   physics.addStaticBox(hw, 0.2, hh, 0, -0.2, 0);
   if (!isExpanded) {
-    physics.addStaticBox(0.25, 3, hh + 0.5, -hw - 0.25, 3, 0);
-    physics.addStaticBox(0.25, 3, hh + 0.5, hw + 0.25, 3, 0);
-    physics.addStaticBox(hw + 0.5, 3, 0.25, 0, 3, hh + 0.25);
-    physics.addStaticBox(hw + 0.5, 3, 0.25, 0, 3, -hh - 0.25);
+    physics.addStaticBox(wallHalfThick, 3, hh + wallHalfThick * 2, -hw - wallHalfThick, 3, 0);
+    physics.addStaticBox(wallHalfThick, 3, hh + wallHalfThick * 2, hw + wallHalfThick, 3, 0);
+    physics.addStaticBox(hw + wallHalfThick * 2, 3, wallHalfThick, 0, 3, hh + wallHalfThick);
+    physics.addStaticBox(hw + wallHalfThick * 2, 3, wallHalfThick, 0, 3, -hh - wallHalfThick);
   } else {
     const roomExits = exits[currentSceneId] ?? [];
     const northExit = roomExits.find((e) => e.z <= -4.0);
-
     const southExit = roomExits.find((e) => e.z >= 4.0);
     const eastExit = roomExits.find((e) => e.x >= 4.0);
-
     const westExit = roomExits.find((e) => e.x <= -4.0);
     const northPassable = !!northExit && requirementsMet(northExit.requires);
-
     const southPassable = !!southExit && requirementsMet(southExit.requires);
     const eastPassable = !!eastExit && requirementsMet(eastExit.requires);
     const westPassable = !!westExit && requirementsMet(westExit.requires);
     const gateOpeningHalf = 2.0;
     // North wall
     if (northExit && northPassable) {
-
-      const segW = (hw - gateOpeningHalf) / 2;
+      const segW = (hw + wallHalfThick * 2 - gateOpeningHalf) / 2;
       const segCenter = gateOpeningHalf + segW;
-      physics.addStaticBox(segW, 3, 0.25, -segCenter, 3, -hh - 0.25);
-      physics.addStaticBox(segW, 3, 0.25, segCenter, 3, -hh - 0.25);
-      physics.addStaticBox(gateOpeningHalf + 0.5, 3, 0.25, 0, 3, -hh - 1.25);
-
-      // Enclose sides of the door alcove so player cannot walk off the edge
-      physics.addStaticBox(0.25, 3, 0.65, -gateOpeningHalf - 0.15, 3, -hh - 0.75);
-      physics.addStaticBox(0.25, 3, 0.65, gateOpeningHalf + 0.15, 3, -hh - 0.75);
+      physics.addStaticBox(segW, 3, wallHalfThick, -segCenter, 3, -hh - wallHalfThick);
+      physics.addStaticBox(segW, 3, wallHalfThick, segCenter, 3, -hh - wallHalfThick);
+      physics.addStaticBox(gateOpeningHalf + wallHalfThick * 2, 3, wallHalfThick, 0, 3, -hh - 1.4);
+      // Enclose sides and floor of the door alcove so player cannot walk off the edge
+      physics.addStaticBox(wallHalfThick, 3, 0.75, -gateOpeningHalf - wallHalfThick, 3, -hh - 0.75);
+      physics.addStaticBox(wallHalfThick, 3, 0.75, gateOpeningHalf + wallHalfThick, 3, -hh - 0.75);
+      physics.addStaticBox(gateOpeningHalf + 0.5, 0.2, 1.5, 0, -0.2, -hh - 1.5);
     } else {
-      physics.addStaticBox(hw + 0.5, 3, 0.25, 0, 3, -hh - 0.25);
+      physics.addStaticBox(hw + wallHalfThick * 2, 3, wallHalfThick, 0, 3, -hh - wallHalfThick);
       if (northExit) {
-        // Barred gate physical barrier right in front of the gate arch
         const eff = getEffectiveDoorPos(currentSceneId, northExit);
         physics.addStaticBox(gateOpeningHalf + 0.5, 3, 0.35, eff.x, 3, eff.z);
       }
     }
     // South wall
     if (southExit && southPassable) {
-      const segW = (hw - gateOpeningHalf) / 2;
+      const segW = (hw + wallHalfThick * 2 - gateOpeningHalf) / 2;
       const segCenter = gateOpeningHalf + segW;
-      physics.addStaticBox(segW, 3, 0.25, -segCenter, 3, hh + 0.25);
-      physics.addStaticBox(segW, 3, 0.25, segCenter, 3, hh + 0.25);
-      physics.addStaticBox(gateOpeningHalf + 0.5, 3, 0.25, 0, 3, hh + 1.25);
-      // Enclose sides of the door alcove so player cannot walk off the edge
-
-      physics.addStaticBox(0.25, 3, 0.65, -gateOpeningHalf - 0.15, 3, hh + 0.75);
-      physics.addStaticBox(0.25, 3, 0.65, gateOpeningHalf + 0.15, 3, hh + 0.75);
-
+      physics.addStaticBox(segW, 3, wallHalfThick, -segCenter, 3, hh + wallHalfThick);
+      physics.addStaticBox(segW, 3, wallHalfThick, segCenter, 3, hh + wallHalfThick);
+      physics.addStaticBox(gateOpeningHalf + wallHalfThick * 2, 3, wallHalfThick, 0, 3, hh + 1.4);
+      physics.addStaticBox(wallHalfThick, 3, 0.75, -gateOpeningHalf - wallHalfThick, 3, hh + 0.75);
+      physics.addStaticBox(wallHalfThick, 3, 0.75, gateOpeningHalf + wallHalfThick, 3, hh + 0.75);
+      physics.addStaticBox(gateOpeningHalf + 0.5, 0.2, 1.5, 0, -0.2, hh + 1.5);
     } else {
-      physics.addStaticBox(hw + 0.5, 3, 0.25, 0, 3, hh + 0.25);
-
+      physics.addStaticBox(hw + wallHalfThick * 2, 3, wallHalfThick, 0, 3, hh + wallHalfThick);
       if (southExit) {
         const eff = getEffectiveDoorPos(currentSceneId, southExit);
-
         physics.addStaticBox(gateOpeningHalf + 0.5, 3, 0.35, eff.x, 3, eff.z);
       }
     }
     // East wall
     if (eastExit && eastPassable) {
-      const segH = (hh - gateOpeningHalf) / 2;
+      const segH = (hh + wallHalfThick * 2 - gateOpeningHalf) / 2;
       const segCenter = gateOpeningHalf + segH;
-      physics.addStaticBox(0.25, 3, segH, hw + 0.25, 3, -segCenter);
-      physics.addStaticBox(0.25, 3, segH, hw + 0.25, 3, segCenter);
-      physics.addStaticBox(0.25, 3, gateOpeningHalf + 0.5, hw + 1.25, 3, 0);
-      physics.addStaticBox(0.65, 3, 0.25, hw + 0.75, 3, -gateOpeningHalf - 0.15);
-
-      physics.addStaticBox(0.65, 3, 0.25, hw + 0.75, 3, gateOpeningHalf + 0.15);
+      physics.addStaticBox(wallHalfThick, 3, segH, hw + wallHalfThick, 3, -segCenter);
+      physics.addStaticBox(wallHalfThick, 3, segH, hw + wallHalfThick, 3, segCenter);
+      physics.addStaticBox(wallHalfThick, 3, gateOpeningHalf + wallHalfThick * 2, hw + 1.4, 3, 0);
+      physics.addStaticBox(0.75, 3, wallHalfThick, hw + 0.75, 3, -gateOpeningHalf - wallHalfThick);
+      physics.addStaticBox(0.75, 3, wallHalfThick, hw + 0.75, 3, gateOpeningHalf + wallHalfThick);
+      physics.addStaticBox(1.5, 0.2, gateOpeningHalf + 0.5, hw + 1.5, -0.2, 0);
     } else {
-      physics.addStaticBox(0.25, 3, hh + 0.5, hw + 0.25, 3, 0);
+      physics.addStaticBox(wallHalfThick, 3, hh + wallHalfThick * 2, hw + wallHalfThick, 3, 0);
       if (eastExit) {
-
         const eff = getEffectiveDoorPos(currentSceneId, eastExit);
-
         physics.addStaticBox(0.35, 3, gateOpeningHalf + 0.5, eff.x, 3, eff.z);
       }
     }
     // West wall
     if (westExit && westPassable) {
-      const segH = (hh - gateOpeningHalf) / 2;
+      const segH = (hh + wallHalfThick * 2 - gateOpeningHalf) / 2;
       const segCenter = gateOpeningHalf + segH;
-      physics.addStaticBox(0.25, 3, segH, -hw - 0.25, 3, -segCenter);
-      physics.addStaticBox(0.25, 3, segH, -hw - 0.25, 3, segCenter);
-      physics.addStaticBox(0.25, 3, gateOpeningHalf + 0.5, -hw - 1.25, 3, 0);
-      physics.addStaticBox(0.65, 3, 0.25, -hw - 0.75, 3, -gateOpeningHalf - 0.15);
-      physics.addStaticBox(0.65, 3, 0.25, -hw - 0.75, 3, gateOpeningHalf + 0.15);
+      physics.addStaticBox(wallHalfThick, 3, segH, -hw - wallHalfThick, 3, -segCenter);
+      physics.addStaticBox(wallHalfThick, 3, segH, -hw - wallHalfThick, 3, segCenter);
+      physics.addStaticBox(wallHalfThick, 3, gateOpeningHalf + wallHalfThick * 2, -hw - 1.4, 3, 0);
+      physics.addStaticBox(0.75, 3, wallHalfThick, -hw - 0.75, 3, -gateOpeningHalf - wallHalfThick);
+      physics.addStaticBox(0.75, 3, wallHalfThick, -hw - 0.75, 3, gateOpeningHalf + wallHalfThick);
+      physics.addStaticBox(1.5, 0.2, gateOpeningHalf + 0.5, -hw - 1.5, -0.2, 0);
     } else {
-      physics.addStaticBox(0.25, 3, hh + 0.5, -hw - 0.25, 3, 0);
+      physics.addStaticBox(wallHalfThick, 3, hh + wallHalfThick * 2, -hw - wallHalfThick, 3, 0);
       if (westExit) {
         const eff = getEffectiveDoorPos(currentSceneId, westExit);
         physics.addStaticBox(0.35, 3, gateOpeningHalf + 0.5, eff.x, 3, eff.z);
       }
-
     }
-    }
+  }
   // Register solid interior prop colliders for ALL rooms (including compound rooms)
   // so both Rapier physics and autoObstacles() prevent ghosting/clipping through furniture & plinths.
   if (currentSceneId !== 'S00') {
@@ -9619,6 +9886,15 @@ function refreshRoomColliders(): void {
     addS00Colliders();
   } else {
     addGenericColliders();
+  }
+}
+function syncActiveRoomLocks(): void {
+  refreshRoomColliders();
+  const gates = (activeGroup.userData.exitGates as ExitGateEntry[] | undefined) ?? activeRoomExitGates;
+  for (const gateEntry of gates) {
+    if (requirementsMet(gateEntry.exit.requires)) {
+      gateEntry.open();
+    }
   }
 }
 function requirementsMet(requires: string[]): boolean {
@@ -9650,7 +9926,10 @@ function updateHUD(): void {
   }
 
   const hudQuestSub = document.getElementById('hud-active-quest-sub');
-  const activeContracts = questChainManager.getActiveQuests();
+  const completedRuntimeIds = new Set(questRuntime.completedQuestIds);
+  const activeContracts = questChainManager.getActiveQuests().filter(
+    (q) => !completedRuntimeIds.has(q.id) && !(q.id === 'Q1' && completedRuntimeIds.has('Q_GATEKEEPER_DOUBT')),
+  );
   if (hudQuest) {
     if (currentSceneId === 'GH3') hudQuest.textContent = 'Q0 — Defeat the Barbican Captain';
     else if (currentSceneId === 'HM1') hudQuest.textContent = 'Q1 — Banish the Mirror Wraith';
@@ -9681,7 +9960,15 @@ function updateHUD(): void {
   if (hudQuestSub) {
     const firstActive = activeContracts[0];
     const nextObj = firstActive?.objectives.find((o) => !o.completed);
-    hudQuestSub.textContent = nextObj ? `Objective: ${nextObj.description}` : 'Objective: Explore the Shadowhand Keep';
+    const roomGoal =
+      currentSceneId !== 'S00' && currentSceneId !== 'OW1'
+        ? (SCENE_PLANS[currentSceneId]?.tasks[0]?.label ?? SCENE_DOSSIER[currentSceneId]?.desc)
+        : undefined;
+    if (roomGoal) {
+      hudQuestSub.textContent = `Objective: ${roomGoal}`;
+    } else {
+      hudQuestSub.textContent = nextObj ? `Objective: ${nextObj.description}` : 'Objective: Explore the Shadowhand Keep';
+    }
   }
 
   const maxHp = getPlayerMaxHp();
@@ -9690,6 +9977,7 @@ function updateHUD(): void {
   if (hudMapSubtitle) hudMapSubtitle.textContent = `${discoveredScenes.size} / ${CAMPAIGN_ORDER.length} Explored`;
 
   if (mapDiscoveryBadge) mapDiscoveryBadge.textContent = `${discoveredScenes.size} / ${CAMPAIGN_ORDER.length} Explored`;
+  syncModalOpenClass();
 }
 function drawMinimap(): void {
   if (!minimapCtx || !minimapCanvas) return;
@@ -9816,7 +10104,7 @@ function saveCheckpoint(): void {
 
     quests: questLog.completed,
 
-    questRuntime: {},
+    questRuntime: questRuntime.serialize(),
 
     storyChronicle: storyDirector.serialize(),
 
@@ -9871,6 +10159,7 @@ function loadScene(id: SceneId, spawn?: Partial<Spawn>, facingYaw?: number): boo
   autoInput = { x: 0, z: 0 };
   autoPath = [];
   autoPathTarget = null;
+  autoExitTarget = null;
 
   roomEntryGraceTimer = ROOM_ENTRY_GRACE_SECONDS;
   smoothMoveX = 0;
@@ -9882,9 +10171,16 @@ function loadScene(id: SceneId, spawn?: Partial<Spawn>, facingYaw?: number): boo
 
   currentSceneId = id;
 
+  activeRoomExitGates.length = 0;
+
   activeGroup = sceneGroups.get(id) ?? buildGenericScene(id);
 
   sceneGroups.set(id, activeGroup);
+
+  const cachedExitGates = activeGroup.userData.exitGates as ExitGateEntry[] | undefined;
+  if (cachedExitGates) {
+    activeRoomExitGates.push(...cachedExitGates);
+  }
 
   engine.scene.add(activeGroup);
 
@@ -9951,6 +10247,12 @@ function loadScene(id: SceneId, spawn?: Partial<Spawn>, facingYaw?: number): boo
 
   if (id === 'S00') addS00Colliders(); else addGenericColliders();
 
+  for (const gateEntry of activeRoomExitGates) {
+    if (requirementsMet(gateEntry.exit.requires)) {
+      gateEntry.open();
+    }
+  }
+
   discoveredScenes.add(id);
 
   selectedMapSceneId = id;
@@ -9998,6 +10300,7 @@ function loadScene(id: SceneId, spawn?: Partial<Spawn>, facingYaw?: number): boo
   showZoneTransitionEffects(id, id === 'S00' && facingYaw === undefined);
 
   updateHUD();
+  autoUpdateHud();
 
   audioManager.playZoneMusic(currentSceneId);
 
@@ -10097,6 +10400,53 @@ function hasCombatLineOfSight(ax: number, az: number, bx: number, bz: number): b
     return da > 0.85 && db > 0.85;
   });
   return hasLineOfSight({ x: ax, z: az }, { x: bx, z: bz }, wallsAndObstacles, 0.06);
+}
+
+function clampEnemyToRoom(g: Guard): void {
+  const { hw, hh } = getRoomHalfExtents(g.sceneId);
+  const minX = -hw + 0.9;
+  const maxX = hw - 0.9;
+  const minZ = -hh + 0.9;
+  const maxZ = hh - 0.9;
+  if (minX <= maxX) g.mesh.position.x = THREE.MathUtils.clamp(g.mesh.position.x, minX, maxX);
+  if (minZ <= maxZ) g.mesh.position.z = THREE.MathUtils.clamp(g.mesh.position.z, minZ, maxZ);
+}
+
+function applyGuardKnockback(g: Guard, dx: number, dz: number): void {
+  const nx = g.mesh.position.x + dx;
+  const nz = g.mesh.position.z + dz;
+  if (!physics.isInsideStatic(nx, 0.7, nz, 0.34)) {
+    g.mesh.position.x = nx;
+    g.mesh.position.z = nz;
+  } else if (!physics.isInsideStatic(nx, 0.7, g.mesh.position.z, 0.34)) {
+    g.mesh.position.x = nx;
+  } else if (!physics.isInsideStatic(g.mesh.position.x, 0.7, nz, 0.34)) {
+    g.mesh.position.z = nz;
+  }
+  clampEnemyToRoom(g);
+}
+
+function pickSafeWraithSpot(spots: THREE.Vector3[]): THREE.Vector3 {
+  const farSpots = spots.filter(
+    (s) => Math.hypot(s.x - playerState.x, s.z - playerState.z) >= 2.0,
+  );
+  if (farSpots.length > 0) {
+    return farSpots[Math.floor(Math.random() * farSpots.length)];
+  }
+  const validSpots = spots.filter(
+    (s) => Math.hypot(s.x - playerState.x, s.z - playerState.z) >= 1.8,
+  );
+  const pool = validSpots.length > 0 ? validSpots : spots;
+  let best = pool[0];
+  let bestDist = -1;
+  for (const s of pool) {
+    const d = Math.hypot(s.x - playerState.x, s.z - playerState.z);
+    if (d > bestDist) {
+      bestDist = d;
+      best = s;
+    }
+  }
+  return best;
 }
 
 function updateGuard(g: Guard, dt: number): void {
@@ -10208,13 +10558,18 @@ function updateGuard(g: Guard, dt: number): void {
 
       // versa) puts bars from off-screen/behind guards at bogus HUD spots.
 
-      const onScreen = tempPos.z > -1 && tempPos.z < 1 && Math.abs(tempPos.x) < 1.05 && Math.abs(tempPos.y) < 1.05;
-
-      g.hpBarEl.classList.toggle('visible', onScreen);
-
       const sx = (tempPos.x * 0.5 + 0.5) * window.innerWidth;
 
       const sy = (-(tempPos.y * 0.5) + 0.5) * window.innerHeight;
+
+      const onScreen =
+        tempPos.z > -1 &&
+        tempPos.z < 1 &&
+        Math.abs(tempPos.x) < 1.05 &&
+        Math.abs(tempPos.y) < 1.05 &&
+        sy >= 120;
+
+      g.hpBarEl.classList.toggle('visible', onScreen);
 
       g.hpBarEl.style.left = `${Math.round(sx)}px`;
 
@@ -10317,13 +10672,17 @@ function updateGuard(g: Guard, dt: number): void {
     g.combatKind === 'vaelor' ||
     g.combatKind === 'tree_guardian';
 
+  const stopDist = (g.captain || isHeavyArch) ? 1.58 : 1.44;
+  const attackRange = 1.98;
   if (g.state === 'chase') {
 
-    if (targetDist > 1.32 || !clearLOS) {
+    if (targetDist > attackRange || !clearLOS) {
+      g.windupTimer = 0;
+    }
+
+    if ((targetDist > stopDist && (!g.windupTimer || g.windupTimer <= 0)) || !clearLOS) {
 
       playGuardAnim(g, g.actions?.['Walk'] ? 'Walk' : 'Idle');
-
-      g.windupTimer = 0;
 
       const moveSpeed = g.isGuarding ? profile.speed * 0.55 : profile.speed;
       const stepX = (tdx / Math.max(0.01, targetDist)) * moveSpeed * dt;
@@ -10338,9 +10697,10 @@ function updateGuard(g: Guard, dt: number): void {
       } else if (!physics.isInsideStatic(g.mesh.position.x, 0.7, nextZ, 0.34)) {
         g.mesh.position.z = nextZ;
       }
+      clampEnemyToRoom(g);
       g.mesh.rotation.y = stepSmoothYaw(g.mesh.rotation.y, Math.atan2(tdx, tdz), dt, 10);
 
-    } else if (g.cooldown <= 0 && !activeDecoy && clearLOS) {
+    } else if ((g.cooldown <= 0 || (g.windupTimer ?? 0) > 0) && !activeDecoy && clearLOS && targetDist <= attackRange) {
 
       if (!g.windupTimer || g.windupTimer <= 0) {
 
@@ -10354,7 +10714,7 @@ function updateGuard(g: Guard, dt: number): void {
 
         playGuardAnim(g, g === vaelorBoss ? (g.actions?.['Cast'] ? 'Cast' : 'Attack') : 'Attack');
 
-        flashMesh(g.mesh, tele.kind === 'red_unblockable' ? 0xef4444 : 0xf59e0b, 280);
+        flashMesh(g.mesh, tele.kind === 'red_unblockable' ? 0xef4444 : 0xf59e0b, 120);
 
         SoundFX.playMenuClick();
 
@@ -10374,6 +10734,7 @@ function updateGuard(g: Guard, dt: number): void {
           if (outcome === 'evaded') {
 
             questRuntime.recordDodge();
+            qaDodgesTriggered++;
             spawnDamagePopup(playerMesh.position, 'EVADED!', true);
 
             g.cooldown = 0.9;
@@ -10381,6 +10742,7 @@ function updateGuard(g: Guard, dt: number): void {
           } else if (!isUnblockable && (outcome === 'parried' || parryTimer > 0)) {
 
             questRuntime.recordParry();
+            qaParriesLanded++;
             SoundFX.playParry();
 
             const perfectParry = parryTimer > 0.12 || outcome === 'parried';
@@ -10396,6 +10758,7 @@ function updateGuard(g: Guard, dt: number): void {
             if (g.poise <= 0) {
 
               questRuntime.recordGuardBreak();
+              qaGuardBreaks++;
               g.isStunned = true;
 
               g.stunTimer = 2.5;
@@ -10404,7 +10767,7 @@ function updateGuard(g: Guard, dt: number): void {
               SoundFX.playGlassShatter();
               cameraShake = 0.3;
               spawnDamagePopup(g.mesh.position, 'GUARD BROKEN!', true);
-              flashMesh(g.mesh, 0xfacc15, 500);
+              flashMesh(g.mesh, 0xfacc15, 120);
 
               showToast('Enemy Guard Broken! Strike now for Execution (+2x DMG)!');
 
@@ -10415,19 +10778,19 @@ function updateGuard(g: Guard, dt: number): void {
               g.hp -= riposteDmg;
               g.hpBarTimer = 3.5;
               spawnDamagePopup(g.mesh.position, `-${riposteDmg} HP (RIPOSTE!)`, true);
-              flashMesh(g.mesh, 0xfbbf24, 400);
+              flashMesh(g.mesh, 0xfbbf24, 120);
               showToast('PERFECT PARRY! Riposte Staggered Enemy (+25 Stamina)');
               if (g.hp <= 0) handleEnemyDeath(g);
             } else {
               spawnDamagePopup(playerMesh.position, 'PARRIED!', true);
-              flashMesh(g.mesh, 0xf59e0b, 300);
+              flashMesh(g.mesh, 0xf59e0b, 110);
               showToast('Harmonic Parry! Enemy Staggered');
             }
             const kx = (tdx / Math.max(0.25, targetDist)) * (perfectParry ? 1.5 : 1.1);
             const kz = (tdz / Math.max(0.25, targetDist)) * (perfectParry ? 1.5 : 1.1);
-            g.mesh.position.x -= kx;
-            g.mesh.position.z -= kz;
+            applyGuardKnockback(g, -kx, -kz);
             parryTimer = 0;
+            mainChar?.combat.setBlock(false);
             parryBadge?.classList.remove('active');
           } else if (!isUnblockable && outcome === 'blocked') {
             const blockedDmg = Math.round(rawDmg * 0.25);
@@ -10435,7 +10798,7 @@ function updateGuard(g: Guard, dt: number): void {
             SoundFX.playShieldBlock();
             cameraShake = 0.12;
             spawnDamagePopup(playerMesh.position, '-' + blockedDmg + ' HP (BLOCKED)');
-            flashMesh(playerMesh, 0x38bdf8, 160);
+            flashMesh(playerMesh, 0x38bdf8, 110);
             g.cooldown = 1.4;
             updateHUD();
             if (playerHP <= 0) respawn();
@@ -10445,12 +10808,13 @@ function updateGuard(g: Guard, dt: number): void {
             comboTimer = 0;
             g.cooldown = 1.15;
             parryTimer = 0;
+            mainChar?.combat.setBlock(false);
             parryBadge?.classList.remove('active');
             SoundFX.playPlayerHurt();
             cameraShake = isUnblockable ? 0.34 : 0.22;
             spawnDamagePopup(playerMesh.position, isUnblockable ? `UNBLOCKABLE! -${rawDmg} HP` : `-${rawDmg} HP`, isUnblockable);
             if (isUnblockable) showToast('Unblockable Red Cleave! Use Shadow Step [C] or step clear!');
-            flashMesh(playerMesh, 0xef4444, 200);
+            flashMesh(playerMesh, 0xef4444, 120);
             updateHUD();
             if (playerHP <= 0) respawn();
           }
@@ -10476,6 +10840,7 @@ function updateGuard(g: Guard, dt: number): void {
       g.mesh.rotation.y = stepSmoothYaw(g.mesh.rotation.y, Math.atan2(pdx, pdz), dt, 6);
     }
   }
+  clampEnemyToRoom(g);
 }
 function tryAttack(): void {
   const isAutomated = autoEnabled || autoplayController.running;
@@ -10506,6 +10871,7 @@ function handleEnemyDeath(g: Guard, viaDart = false): void {
   handleQuestCompletions(questChainManager.notifyEnemyDefeated(g.sceneId));
 
   if (g === vaelorBoss) {
+    questRuntime.recordBossKill('vaelor');
     solvedPuzzles.add('PUZZLE_HOLLOW_GLASS');
     abilities.add('ABILITY_GRAVITON_INVERSION');
     worldState.recordWingCleared('sanctum');
@@ -10513,9 +10879,12 @@ function handleEnemyDeath(g: Guard, viaDart = false): void {
     cameraShake = 0.5;
     showToast('VICTORY: Archillusionist Vaelor Defeated! Cynthia Liberated!');
     if (starlightPortalMesh) starlightPortalMesh.visible = true;
+    syncActiveRoomLocks();
+    checkAchievements();
     saveCheckpoint();
     openDialogue('cynthia', 'CYNTHIA_01');
   } else if (g === treeGuardian) {
+    questRuntime.recordBossKill('tree_guardian');
     solvedPuzzles.add('PUZZLE_ARBOREAL_WEAVE');
     abilities.add('ABILITY_STARLIGHT_DASH');
     worldState.recordWingCleared('ancient_bough');
@@ -10523,12 +10892,18 @@ function handleEnemyDeath(g: Guard, viaDart = false): void {
     SoundFX.playTreeGroan();
     SoundFX.playPuzzleSolved();
     showToast('Tree Guardian Uprooted: Starlight Dash Claimed!');
+    syncActiveRoomLocks();
+    checkAchievements();
     saveCheckpoint();
   } else if (g.isWraith) {
+    questRuntime.recordBossKill('wraith');
     worldState.recordWingCleared('mirror_hall');
     showToast('Mirror Wraith Banished: Halls of Mirrors Cleansed!');
     SoundFX.playPuzzleSolved();
+    syncActiveRoomLocks();
+    checkAchievements();
   } else if (g.captain) {
+    questRuntime.recordBossKill(g.sceneId === 'GH3' ? 'captain' : (g.combatKind ?? 'captain'));
     questRuntime.resolve('ENC_GH3_CAPTAIN', 'lethal');
     abilities.add('ABILITY_WALL_LEAP');
     inventory.add('ITEM_GATEHOUSE_KEY');
@@ -10543,6 +10918,8 @@ function handleEnemyDeath(g: Guard, viaDart = false): void {
     if (extraCapMoons > 0) townEconomy.setMoons(townEconomy.moons + extraCapMoons);
     updateMoonsHud();
     showToast(`Victory: Captain Defeated — Wall Leap, Gatehouse Key, +${capBounty.moons + extraCapMoons} moons & +${xp} XP!`);
+    syncActiveRoomLocks();
+    checkAchievements();
     saveCheckpoint();
   } else {
     questRuntime.recordKill(true);
@@ -10614,7 +10991,8 @@ function resolveMeleeHits(): void {
         updateHUD();
       }
 
-      const profile = getEnemyCombatProfile(g.combatKind ?? (g.captain ? 'captain' : 'sentinel'));
+      const zoneDepth = Math.max(0, Math.floor(CAMPAIGN_ORDER.indexOf(g.sceneId) / 4));
+      const profile = getEnemyCombatProfile(g.combatKind ?? (g.captain ? 'captain' : 'sentinel'), zoneDepth);
       const wasStunned = !!g.isStunned;
       const strike = resolvePlayerStrike({
         baseAttackTier: tier,
@@ -10633,6 +11011,7 @@ function resolveMeleeHits(): void {
       g.consecutiveLightHits = strike.nextConsecutiveLightHits;
       if (strike.brokeGuard) {
         questRuntime.recordGuardBreak();
+        qaGuardBreaks++;
         g.isGuarding = false;
         g.guardTimer = 0;
       } else if (strike.triggerGuardStance) {
@@ -10645,7 +11024,7 @@ function resolveMeleeHits(): void {
         SoundFX.playCriticalHit();
         cameraShake = 0.35;
         spawnDamagePopup(g.mesh.position, `EXECUTION! -${strike.damage} HP`, true);
-        flashMesh(g.mesh, 0xfbbf24, 300);
+        flashMesh(g.mesh, 0xfbbf24, 120);
         mainChar?.combatParticles?.spawnHitSparks(g.mesh.position, attackDir, true, 0xfbbf24);
         g.isStunned = false;
         g.poise = g.maxPoise || profile.maxPoise;
@@ -10659,40 +11038,42 @@ function resolveMeleeHits(): void {
         if (strike.wasBlocked) {
           SoundFX.playShieldBlock();
           spawnDamagePopup(g.mesh.position, `-${strike.damage} HP (GUARDED)`);
-          flashMesh(g.mesh, 0x38bdf8, 180);
+          flashMesh(g.mesh, 0x38bdf8, 100);
           cameraShake = 0.08;
           showToast('Enemy Guard Raised! Break with Heavy 3rd Hit, Parry [X], or Echo Bell [F]');
         } else if (strike.brokeGuard) {
           SoundFX.playGlassShatter();
           spawnDamagePopup(g.mesh.position, `GUARD SHATTERED! -${strike.damage}`, true);
-          flashMesh(g.mesh, 0xfacc15, 360);
+          flashMesh(g.mesh, 0xfacc15, 120);
           cameraShake = 0.25;
         } else if (isBackstab) {
           SoundFX.playCriticalHit();
           spawnDamagePopup(g.mesh.position, `BACKSTAB! -${strike.damage} HP`, true);
-          flashMesh(g.mesh, 0xf59e0b, 260);
+          flashMesh(g.mesh, 0xf59e0b, 110);
           cameraShake = 0.28;
           showToast('Shadowhand: Stealth Backstab!');
         } else if (isCrit) {
           SoundFX.playCriticalHit();
           spawnDamagePopup(g.mesh.position, `-${strike.damage} HP (CRIT!)`, true);
-          flashMesh(g.mesh, 0xfbbf24, 280);
+          flashMesh(g.mesh, 0xfbbf24, 110);
           cameraShake = 0.2;
         } else {
           SoundFX.playHit();
           spawnDamagePopup(g.mesh.position, `-${strike.damage} HP${tier === 3 ? ' (HEAVY)' : ''}`);
-          flashMesh(g.mesh, 0xef4444, 140);
+          flashMesh(g.mesh, 0xef4444, 100);
           cameraShake = tier === 3 ? 0.18 : 0.12;
         }
 
         if (strike.triggerGuardStance) {
-          flashMesh(g.mesh, 0x38bdf8, 220);
+          flashMesh(g.mesh, 0x38bdf8, 100);
           showToast('Enemy Raised Guard Stance — Finish combo (3rd hit) or Echo Bell [F]!');
         }
 
         mainChar?.combatParticles?.spawnHitSparks(g.mesh.position, attackDir, isFinisher, weaponColor);
 
         if (g.poise <= 0) {
+          questRuntime.recordGuardBreak();
+          qaGuardBreaks++;
           g.isStunned = true;
           g.isGuarding = false;
           g.guardTimer = 0;
@@ -10701,9 +11082,10 @@ function resolveMeleeHits(): void {
           SoundFX.playGlassShatter();
           cameraShake = 0.28;
           spawnDamagePopup(g.mesh.position, 'GUARD BROKEN!', true);
-          flashMesh(g.mesh, 0xfacc15, 500);
+          flashMesh(g.mesh, 0xfacc15, 120);
           showToast('Enemy Staggered! Strike now for 2x Execution!');
           mainChar?.combatParticles?.spawnParryBurst(g.mesh.position, true);
+          checkAchievements();
         } else if ((g.windupTimer || 0) > 0 && !strike.wasBlocked) {
           g.windupTimer = 0;
           spawnDamagePopup(g.mesh.position, 'COUNTER HIT!', true);
@@ -10714,8 +11096,7 @@ function resolveMeleeHits(): void {
       // Stagger knockback away from player
       const kx = Math.sin(playerMesh.rotation.y) * (strike.wasBlocked ? 0.14 : 0.34);
       const kz = Math.cos(playerMesh.rotation.y) * (strike.wasBlocked ? 0.14 : 0.34);
-      g.mesh.position.x += kx;
-      g.mesh.position.z += kz;
+      applyGuardKnockback(g, kx, kz);
       g.hpBarTimer = 4.0;
       if (g.hp > 0) playGuardAnim(g, 'Hit');
       // Boss Vaelor Phase 2 Shift at 50% HP
@@ -10731,7 +11112,7 @@ function resolveMeleeHits(): void {
         showToast('Archillusionist Vaelor: Phase 2 Inversion — The Mirror Shatters!');
         g.speed = 3.2;
         g.mesh.position.set(0, 1.2, -3.2);
-        flashMesh(g.mesh, 0xf59e0b, 500);
+        flashMesh(g.mesh, 0xf59e0b, 120);
 
       }
       // Mirror Wraith / Boss Dimensional Teleport on Hit
@@ -10742,13 +11123,15 @@ function resolveMeleeHits(): void {
           new THREE.Vector3(-2.5, 1.1, 2.5),
           new THREE.Vector3(2.5, 1.1, 2.5),
         ];
-        const spot = spots[Math.floor(Math.random() * spots.length)];
+        const spot = pickSafeWraithSpot(spots);
         g.mesh.position.x = spot.x;
 
         g.mesh.position.z = spot.z;
 
+        clampEnemyToRoom(g);
+
         SoundFX.playWraithTeleport();
-        flashMesh(g.mesh, 0xc084fc, 250);
+        flashMesh(g.mesh, 0xc084fc, 120);
         spawnDamagePopup(g.mesh.position, 'TELEPORT!', true);
       }
       if (g.hp <= 0) {
@@ -10799,7 +11182,10 @@ function autoSolveOpenPuzzle(): boolean {
 
     furthest.click();
 
-    if (!document.getElementById('puzzle-solution-panel')) return true;
+    if (!document.getElementById('puzzle-solution-panel')) {
+      syncActiveRoomLocks();
+      return true;
+    }
 
   }
 
@@ -10825,6 +11211,7 @@ function autoSolveOpenPuzzle(): boolean {
     closePuzzlePanel();
     return false;
   }
+  syncActiveRoomLocks();
   return true;
 }
 function humanizeId(id: string): string {
@@ -10908,6 +11295,7 @@ function openPuzzlePanel(puzzleId: string): void {
         if (rotation.solved) {
 
           const bountyText = awardPuzzleEconomy(puzzleId);
+          syncActiveRoomLocks();
           SoundFX.playPuzzleSolved();
 
           cameraShake = 0.25;
@@ -10969,6 +11357,7 @@ function openPuzzlePanel(puzzleId: string): void {
       if (result.ok) {
 
         const bountyText = awardPuzzleEconomy(puzzleId);
+        syncActiveRoomLocks();
         SoundFX.playPuzzleSolved();
 
         cameraShake = 0.25;
@@ -11145,6 +11534,8 @@ function interactQuestRuntime(): boolean {
 
       showToast('Shadowhand: the counterweight cage drops — Wall Leap and Gatehouse Key claimed.');
 
+      syncActiveRoomLocks();
+
       saveCheckpoint();
 
     } else {
@@ -11184,6 +11575,8 @@ function interactQuestRuntime(): boolean {
           showToast(`Puzzle Solved: ${humanizeId(puzzle.id)}${bountyText}`);
 
           closePuzzlePanel();
+
+          syncActiveRoomLocks();
 
           saveCheckpoint();
 
@@ -11228,6 +11621,8 @@ function interactQuestRuntime(): boolean {
           : `Acquired: ${humanizeId(pickup.id)}`,
 
       );
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -11283,9 +11678,7 @@ function interact(skipLore = false): void {
 
     if (lore.sceneId === currentSceneId) {
 
-      const d = Math.hypot(lore.pos.x - playerState.x, lore.pos.z - playerState.z);
-
-      if (d < 2.0) {
+      if (checkNpcTalkAccess(lore.pos.x, lore.pos.z, 2.0).allowed) {
 
         if (isLoreOpen) closeLore();
 
@@ -11311,7 +11704,7 @@ function interact(skipLore = false): void {
   if (currentSceneId === 'MZ1' && mz1Waystones.length > 0) {
     for (let i = 0; i < mz1Waystones.length; i++) {
       const stone = mz1Waystones[i];
-      if (Math.hypot(stone.position.x - playerState.x, stone.position.z - playerState.z) > 2.4) continue;
+      if (!checkNpcTalkAccess(stone.position.x, stone.position.z, 2.4).allowed) continue;
       if (mz1Attuned.has(i)) {
         showToast('This waystone is already attuned.');
         return;
@@ -11326,6 +11719,7 @@ function interact(skipLore = false): void {
           SoundFX.playPuzzleSolved();
           cameraShake = 0.25;
           showToast('All three waystones sing — the maze opens.');
+          syncActiveRoomLocks();
         }
       }
       return;
@@ -11432,9 +11826,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'OW1' && !inventory.has('ITEM_IRON_NAIL')) {
 
-    const d = Math.hypot(2 - playerState.x, -1 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(2, -1, 2.5).allowed) {
 
       inventory.add('ITEM_IRON_NAIL');
 
@@ -11451,14 +11843,14 @@ function interact(skipLore = false): void {
       tutorialDirector.notifyEvent('item_acquired', 'ITEM_IRON_NAIL');
       syncTutorialUi();
       showToast('Acquired: Cold-Iron Nail Relic');
+      syncActiveRoomLocks();
       saveCheckpoint();
       return;
     }
   }
   // GH2 Mirror Lock
   if (currentSceneId === 'GH2' && mirrorMesh && mirrorMesh.visible) {
-    const d = Math.hypot(mirrorMesh.position.x - playerState.x, mirrorMesh.position.z - playerState.z);
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(mirrorMesh.position.x, mirrorMesh.position.z, 2.5).allowed) {
 
       if (inventory.has('ITEM_IRON_NAIL')) {
 
@@ -11472,6 +11864,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.28;
 
         showToast(`Puzzle Solved: Mirror Lock Shattered!${mirrorBounty}`);
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -11490,8 +11884,7 @@ function interact(skipLore = false): void {
   // U3 Echo Chamber
   if (currentSceneId === 'U3' && mirrorMesh && mirrorMesh.visible) {
 
-    const d = Math.hypot(mirrorMesh.position.x - playerState.x, mirrorMesh.position.z - playerState.z);
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(mirrorMesh.position.x, mirrorMesh.position.z, 2.5).allowed) {
       solvedPuzzles.add('PUZZLE_ECHO_CHAMBER');
       mirrorMesh.visible = false;
       const echoBounty = awardPuzzleEconomy('PUZZLE_ECHO_CHAMBER');
@@ -11503,9 +11896,7 @@ function interact(skipLore = false): void {
   }
   // RS Relativity Cloister - Anchor Escher Stairs
   if (currentSceneId.startsWith('RS') && !solvedPuzzles.has('PUZZLE_RELATIVITY_STAIRS')) {
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
       if (inventory.has('ITEM_IRON_NAIL') || inventory.has('ITEM_COLD_IRON_KEY')) {
         solvedPuzzles.add('PUZZLE_RELATIVITY_STAIRS');
         const rsBounty = awardPuzzleEconomy('PUZZLE_RELATIVITY_STAIRS');
@@ -11524,15 +11915,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'PB1' && !inventory.has('ITEM_WARDEN_KEYRING')) {
 
-    const d = Math.hypot(3 - playerState.x, -2 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(3, -2, 1.8).allowed) {
 
       inventory.add('ITEM_WARDEN_KEYRING');
 
       SoundFX.playPickup();
 
       showToast("Acquired: Warden's Abyssal Keyring");
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -11546,9 +11937,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'PB4' && !solvedPuzzles.has('PUZZLE_PRISON_ESCAPE')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (inventory.has('ITEM_WARDEN_KEYRING')) {
 
@@ -11559,6 +11948,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.25;
 
         showToast('Puzzle Solved: Prison Block Liberated!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -11580,15 +11971,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'RG2' && !inventory.has('ITEM_WIND_VANE')) {
 
-    const d = Math.hypot(2 - playerState.x, -1 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(2, -1, 1.8).allowed) {
 
       inventory.add('ITEM_WIND_VANE');
 
       SoundFX.playPickup();
 
       showToast("Acquired: Wind Vane (Glider Shortcut)");
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -11602,9 +11993,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'RG4' && !solvedPuzzles.has('PUZZLE_WIND_SECRET')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (inventory.has('ITEM_WIND_VANE')) {
 
@@ -11615,6 +12004,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.2;
 
         showToast('Puzzle Solved: The Wind\'s Secret Revealed!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -11636,15 +12027,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'VR2' && !inventory.has('ITEM_DREAM_CORE')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(0, 0, 1.8).allowed) {
 
       inventory.add('ITEM_DREAM_CORE');
 
       SoundFX.playPickup();
 
       showToast("Acquired: Dream Core (Void Anchor)");
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -11658,9 +12049,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'VR3' && !solvedPuzzles.has('PUZZLE_DREAM_DESCENT')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (inventory.has('ITEM_DREAM_CORE')) {
 
@@ -11671,6 +12060,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.25;
 
         showToast('Puzzle Solved: Dream Descent Complete!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -11692,15 +12083,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'TR2' && !inventory.has('ITEM_CURATOR_TROPHY')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(0, 0, 1.8).allowed) {
 
       inventory.add('ITEM_CURATOR_TROPHY');
 
       SoundFX.playPickup();
 
       showToast("Acquired: Curator's Trophy (Mimic Chest)");
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -11714,9 +12105,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'TR4' && !solvedPuzzles.has('PUZZLE_HUNTERS_LIE')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (inventory.has('ITEM_CURATOR_TROPHY')) {
 
@@ -11727,6 +12116,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.2;
 
         showToast("Puzzle Solved: The Hunter's Lie Exposed!");
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -11748,15 +12139,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'U1' && !inventory.has('ITEM_PRAYER_BEADS')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(0, 0, 1.8).allowed) {
 
       inventory.add('ITEM_PRAYER_BEADS');
 
       SoundFX.playPickup();
 
       showToast("Acquired: Monk's Prayer Beads");
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -11770,9 +12161,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'U2' && !solvedPuzzles.has('PUZZLE_MONK_TOMBS')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (inventory.has('ITEM_PRAYER_BEADS')) {
 
@@ -11785,6 +12174,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.2;
 
         showToast('Puzzle Solved: Monk Spirits Laid to Rest!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -11806,15 +12197,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'AT1' && !inventory.has('ITEM_ASTROMANCERS_LENS')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(0, 0, 1.8).allowed) {
 
       inventory.add('ITEM_ASTROMANCERS_LENS');
 
       SoundFX.playPickup();
 
       showToast("Acquired: Astromancer's Lens");
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -11828,9 +12219,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'AT3' && !solvedPuzzles.has('PUZZLE_STAR_MAP')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (inventory.has('ITEM_ASTROMANCERS_LENS')) {
 
@@ -11843,6 +12232,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.2;
 
         showToast('Puzzle Solved: Star Map Aligned!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -11864,9 +12255,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'BT1' && !solvedPuzzles.has('PUZZLE_AEOLIAN_CHIME')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       solvedPuzzles.add('PUZZLE_AEOLIAN_CHIME');
 
@@ -11877,6 +12266,8 @@ function interact(skipLore = false): void {
       cameraShake = 0.2;
 
       showToast('Puzzle Solved: Aeolian Baffles Tuned!');
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -11890,15 +12281,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'AL1' && !inventory.has('ITEM_VOLATILE_SULFUR')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(0, 0, 1.8).allowed) {
 
       inventory.add('ITEM_VOLATILE_SULFUR');
 
       SoundFX.playPickup();
 
       showToast("Acquired: Volatile Sulfur");
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -11912,9 +12303,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'AL3' && !solvedPuzzles.has('PUZZLE_UNSTABLE_FORMULA')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (inventory.has('ITEM_VOLATILE_SULFUR')) {
 
@@ -11925,6 +12314,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.2;
 
         showToast('Puzzle Solved: Unstable Formula Stabilized!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -11946,9 +12337,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'U4' && !solvedPuzzles.has('PUZZLE_MIRROR_VAULT')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (abilities.has('ABILITY_MIRROR_PHASE')) {
 
@@ -11961,6 +12350,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.25;
 
         showToast('Puzzle Solved: Phased Through Sealed Vault!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -11982,9 +12373,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'CO3' && !solvedPuzzles.has('PUZZLE_CRYSTAL_THEATER')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (abilities.has('ABILITY_MIRROR_PHASE')) {
 
@@ -11997,6 +12386,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.3;
 
         showToast('Puzzle Solved: Crystal Theater Unveiled!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -12018,15 +12409,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'AT2') {
 
-    const d = Math.hypot(0 - playerState.x, -2.0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, -2.0, 2.5).allowed) {
 
       solvedPuzzles.add('PUZZLE_CONSTELLATION');
 
       SoundFX.playChimeTune();
 
       showToast('Puzzle Solved: Constellation Aligned!');
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -12040,9 +12431,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'HM1' && trueMirrorMesh && trueMirrorMesh.visible) {
 
-    const d = Math.hypot(trueMirrorMesh.position.x - playerState.x, trueMirrorMesh.position.z - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(trueMirrorMesh.position.x, trueMirrorMesh.position.z, 2.5).allowed) {
 
       solvedPuzzles.add('PUZZLE_TRUE_MIRROR');
 
@@ -12059,6 +12448,8 @@ function interact(skipLore = false): void {
       cameraShake = 0.35;
 
       showToast('Puzzle Solved: True Mirror Shattered — Starlight Portal Unsealed!');
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -12088,9 +12479,7 @@ function interact(skipLore = false): void {
 
     if (banquetBoarMesh && !solvedPuzzles.has('PUZZLE_FEAST_SATIETY')) {
 
-      const d = Math.hypot(banquetBoarMesh.position.x - playerState.x, banquetBoarMesh.position.z - playerState.z);
-
-      if (d < 2.8) {
+      if (checkNpcTalkAccess(banquetBoarMesh.position.x, banquetBoarMesh.position.z, 2.8).allowed) {
 
         if (inventory.has('ITEM_TANTALUS_GOBLET') || truthLensActive) {
 
@@ -12101,6 +12490,7 @@ function interact(skipLore = false): void {
           SoundFX.playPuzzleSolved();
           cameraShake = 0.28;
           showToast('Puzzle Solved: The Feast Dissolves to Cold Ash!');
+          syncActiveRoomLocks();
           saveCheckpoint();
         } else {
           SoundFX.playLocked();
@@ -12129,9 +12519,7 @@ function interact(skipLore = false): void {
 
     if (rootWallMesh && rootWallMesh.visible) {
 
-      const d = Math.hypot(rootWallMesh.position.x - playerState.x, rootWallMesh.position.z - playerState.z);
-
-      if (d < 2.5) {
+      if (checkNpcTalkAccess(rootWallMesh.position.x, rootWallMesh.position.z, 2.5).allowed) {
 
         if (abilities.has('ABILITY_STARLIGHT_DASH')) {
 
@@ -12144,6 +12532,8 @@ function interact(skipLore = false): void {
           SoundFX.playPuzzleSolved();
 
           showToast('Arboreal Roots Parted with Starlight Dash!');
+
+          syncActiveRoomLocks();
 
           saveCheckpoint();
 
@@ -12191,9 +12581,7 @@ function interact(skipLore = false): void {
 
     if (kettleMesh && !solvedPuzzles.has('PUZZLE_HOSPITALITY_GAMBIT')) {
 
-      const d = Math.hypot(kettleMesh.position.x - playerState.x, kettleMesh.position.z - playerState.z);
-
-      if (d < 2.5) {
+      if (checkNpcTalkAccess(kettleMesh.position.x, kettleMesh.position.z, 2.5).allowed) {
 
         if (inventory.has('ITEM_SUGAR_SPOON')) {
 
@@ -12206,6 +12594,8 @@ function interact(skipLore = false): void {
           cameraShake = 0.25;
 
           showToast('Puzzle Solved: Flue Unlocked with Sugar Spoon!');
+
+          syncActiveRoomLocks();
 
           saveCheckpoint();
 
@@ -12229,15 +12619,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'GH1' && !inventory.has('ITEM_CAPTAIN_LEDGER')) {
 
-    const d = Math.hypot(2 - playerState.x, -1 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(2, -1, 1.8).allowed) {
 
       inventory.add('ITEM_CAPTAIN_LEDGER');
 
       SoundFX.playPickup();
 
       showToast("Acquired: Captain's Patrol Ledger");
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -12251,9 +12641,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'GH1' && !solvedPuzzles.has('PUZZLE_GATEHOUSE_EXTERIOR')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (inventory.has('ITEM_CAPTAIN_LEDGER')) {
 
@@ -12264,6 +12652,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.25;
 
         showToast('Puzzle Solved: Gatehouse Exterior Cleared!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
       } else {
@@ -12277,15 +12667,15 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'GH4' && !inventory.has('ITEM_VENT_KEY')) {
 
-    const d = Math.hypot(1 - playerState.x, 0 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(1, 0, 1.8).allowed) {
 
       inventory.add('ITEM_VENT_KEY');
 
       SoundFX.playPickup();
 
       showToast("Acquired: Vent Grate Key");
+
+      syncActiveRoomLocks();
 
       saveCheckpoint();
 
@@ -12299,9 +12689,7 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'GH4' && !solvedPuzzles.has('PUZZLE_VENT_ASCENT')) {
 
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
 
       if (inventory.has('ITEM_VENT_KEY')) {
 
@@ -12312,6 +12700,8 @@ function interact(skipLore = false): void {
         cameraShake = 0.25;
 
         showToast('Puzzle Solved: Vent Ascent Cleared!');
+
+        syncActiveRoomLocks();
 
         saveCheckpoint();
 
@@ -12333,26 +12723,24 @@ function interact(skipLore = false): void {
 
   if (currentSceneId === 'SQ1' && !inventory.has('ITEM_SERVANT_DIARY')) {
 
-    const d = Math.hypot(-2 - playerState.x, 1 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(-2, 1, 1.8).allowed) {
       inventory.add('ITEM_SERVANT_DIARY');
       SoundFX.playPickup();
       showToast("Acquired: Servant's Diary");
+      syncActiveRoomLocks();
       saveCheckpoint();
       return;
     }
   }
   // SQ1 Servants Quarters - Uncover the servant's secret
   if (currentSceneId === 'SQ1' && !solvedPuzzles.has('PUZZLE_SERVANT_SECRET')) {
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
       if (inventory.has('ITEM_SERVANT_DIARY')) {
         solvedPuzzles.add('PUZZLE_SERVANT_SECRET');
         SoundFX.playPuzzleSolved();
         cameraShake = 0.25;
         showToast('Puzzle Solved: Servant Secret Uncovered!');
+        syncActiveRoomLocks();
         saveCheckpoint();
       } else {
         SoundFX.playLocked();
@@ -12363,26 +12751,24 @@ function interact(skipLore = false): void {
   }
   // B1 Barracks Hall - Barracks Armory Key pickup
   if (currentSceneId === 'B1' && !inventory.has('ITEM_ARMORY_KEY')) {
-    const d = Math.hypot(0 - playerState.x, 2 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(0, 2, 1.8).allowed) {
       inventory.add('ITEM_ARMORY_KEY');
       SoundFX.playPickup();
       showToast("Acquired: Barracks Armory Key");
+      syncActiveRoomLocks();
       saveCheckpoint();
       return;
     }
   }
   // B1 Barracks Hall - Raid the barracks armory
   if (currentSceneId === 'B1' && !solvedPuzzles.has('PUZZLE_BARRACKS_RAID')) {
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
       if (inventory.has('ITEM_ARMORY_KEY')) {
         solvedPuzzles.add('PUZZLE_BARRACKS_RAID');
         SoundFX.playPuzzleSolved();
         cameraShake = 0.25;
         showToast('Puzzle Solved: Barracks Armory Raided!');
+        syncActiveRoomLocks();
         saveCheckpoint();
       } else {
         SoundFX.playLocked();
@@ -12393,26 +12779,24 @@ function interact(skipLore = false): void {
   }
   // RC1 Relativity Cloister - Iron Nail Bundle pickup
   if (currentSceneId === 'RC1' && !inventory.has('ITEM_IRON_NAILS')) {
-    const d = Math.hypot(0 - playerState.x, -2 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(0, -2, 1.8).allowed) {
       inventory.add('ITEM_IRON_NAILS');
       SoundFX.playPickup();
       showToast("Acquired: Iron Nail Bundle");
+      syncActiveRoomLocks();
       saveCheckpoint();
       return;
     }
   }
   // RC1 Relativity Cloister - Anchor the cloister
   if (currentSceneId === 'RC1' && !solvedPuzzles.has('PUZZLE_RELATIVITY_ANCHOR')) {
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
       if (inventory.has('ITEM_IRON_NAILS')) {
         solvedPuzzles.add('PUZZLE_RELATIVITY_ANCHOR');
         SoundFX.playPuzzleSolved();
         cameraShake = 0.25;
         showToast('Puzzle Solved: Relativity Cloister Anchored!');
+        syncActiveRoomLocks();
         saveCheckpoint();
       } else {
         SoundFX.playLocked();
@@ -12423,21 +12807,18 @@ function interact(skipLore = false): void {
   }
   // CR1 Chronomantic Scriptorium - Tachyon Phial pickup
   if (currentSceneId === 'CR1' && !inventory.has('ITEM_TACHYON_PHIAL')) {
-    const d = Math.hypot(2 - playerState.x, -1 - playerState.z);
-
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(2, -1, 1.8).allowed) {
       inventory.add('ITEM_TACHYON_PHIAL');
       SoundFX.playPickup();
       showToast("Acquired: Tachyon Phial");
+      syncActiveRoomLocks();
       saveCheckpoint();
       return;
     }
   }
   // CR1 Chronomantic Scriptorium - Solve retrocausal portcullis
   if (currentSceneId === 'CR1' && !solvedPuzzles.has('PUZZLE_RETROCAUSAL_PORTCULLIS')) {
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
       if (inventory.has('ITEM_TACHYON_PHIAL')) {
         solvedPuzzles.add('PUZZLE_RETROCAUSAL_PORTCULLIS');
         inventory.add('ITEM_RETROGRADE_OUROBOROS');
@@ -12445,6 +12826,7 @@ function interact(skipLore = false): void {
         cameraShake = 0.3;
         showToast('Puzzle Solved: Retrocausal Portcullis Unlocked!');
         showToast('Acquired: Retrograde Ouroboros');
+        syncActiveRoomLocks();
         saveCheckpoint();
       } else {
         SoundFX.playLocked();
@@ -12456,11 +12838,11 @@ function interact(skipLore = false): void {
   // MS3 Music Salon - Glass-Armonica Mallet pickup
 
   if (currentSceneId === 'MS3' && !inventory.has('ITEM_GLASS_MALLET')) {
-    const d = Math.hypot(2 - playerState.x, -1 - playerState.z);
-    if (d < 1.8) {
+    if (checkNpcTalkAccess(2, -1, 1.8).allowed) {
       inventory.add('ITEM_GLASS_MALLET');
       SoundFX.playPickup();
       showToast("Acquired: Glass-Armonica Mallet");
+      syncActiveRoomLocks();
       saveCheckpoint();
       return;
     }
@@ -12468,8 +12850,7 @@ function interact(skipLore = false): void {
   // MS3 Music Salon - Cadence of Resonant Harmonies
 
   if (currentSceneId === 'MS3' && !solvedPuzzles.has('PUZZLE_RESONANT_HARMONIES')) {
-    const d = Math.hypot(0 - playerState.x, 0 - playerState.z);
-    if (d < 2.5) {
+    if (checkNpcTalkAccess(0, 0, 2.5).allowed) {
       if (inventory.has('ITEM_GLASS_MALLET')) {
         solvedPuzzles.add('PUZZLE_RESONANT_HARMONIES');
         inventory.add('ITEM_UNBROKEN_CHORD_SCORE');
@@ -12477,6 +12858,7 @@ function interact(skipLore = false): void {
         cameraShake = 0.3;
         showToast('Puzzle Solved: Resonant Harmonies Restored!');
         showToast('Acquired: Score of the Unbroken Chord');
+        syncActiveRoomLocks();
         saveCheckpoint();
       } else {
         SoundFX.playLocked();
@@ -12512,8 +12894,7 @@ function interact(skipLore = false): void {
   const focalEntry = roomStoryFocalProps.get(currentSceneId);
   const storyScript = storyDirector.getScript(currentSceneId);
   if (focalEntry && storyScript) {
-    const d = Math.hypot(focalEntry.prop.position[0] - playerState.x, focalEntry.prop.position[2] - playerState.z);
-    if (d < 2.6) {
+    if (checkNpcTalkAccess(focalEntry.prop.position[0], focalEntry.prop.position[2], 2.6).allowed) {
       if (autoEnabled || autoplayController.running) {
         if (!storyDirector.isRoomResolved(currentSceneId)) {
           resolveRoomStoryChoice(currentSceneId, 'A');
@@ -12528,6 +12909,7 @@ function interact(skipLore = false): void {
 function showOriginSelector(): Promise<string> {
   return new Promise((resolve) => {
     const modal = document.createElement('div');
+    modal.id = 'origin-selector';
     modal.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);z-index:9999;';
     const panel = document.createElement('div');
 
@@ -12544,6 +12926,8 @@ function showOriginSelector(): Promise<string> {
     origins.forEach((o) => {
 
       const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.origin = o.id;
       btn.style.cssText = 'padding:10px 12px;border-radius:8px;border:1px solid rgba(212,175,55,.3);background:rgba(30,41,59,.8);color:#e2e8f0;cursor:pointer;text-align:left;';
       btn.innerHTML = `<strong>${o.label}</strong><br><span style="font-size:11px;color:#94a3b8">${o.desc}</span>`;
       btn.addEventListener('click', () => { modal.remove(); resolve(o.id); });
@@ -12824,6 +13208,9 @@ function autoNearestGuard(): Guard | null {
   for (const g of activeGuards) {
     if (g.sceneId !== currentSceneId || g.state === 'dead' || g.hp <= 0) continue;
     const d = Math.hypot(g.mesh.position.x - playerState.x, g.mesh.position.z - playerState.z);
+    if (d < 4.0 && (qaMinEngageDist === null || d < qaMinEngageDist)) {
+      qaMinEngageDist = d;
+    }
     if (d < bestDist) {
       bestDist = d;
       best = g;
@@ -12840,10 +13227,16 @@ function autoNavigate(tx: number, tz: number, arriveRadius: number, dt: number):
     autoInput.z = 0;
     return true;
   }
+  const obstacles = autoObstacles();
   const { hw, hh } = getRoomHalfExtents(currentSceneId);
+  const canDirectDoorPush =
+    distance <= 0.9 ||
+    hasLineOfSight({ x: playerState.x, z: playerState.z }, { x: tx, z: tz }, obstacles, 0.25);
+  const nearBoundaryDoorway = Math.abs(tx) > hw - 1.2 || Math.abs(tz) > hh - 1.2;
   const isDoorPush =
-    arriveRadius <= 0.15 ||
-    (distance <= 1.6 && (Math.abs(tx) > hw - 0.8 || Math.abs(tz) > hh - 0.8));
+    canDirectDoorPush &&
+    nearBoundaryDoorway &&
+    (arriveRadius <= 0.15 || distance <= 1.6);
   if (isDoorPush) {
     const dirLen = Math.max(1e-4, distance);
     const dx = (tx - playerState.x) / dirLen;
@@ -12853,7 +13246,6 @@ function autoNavigate(tx: number, tz: number, arriveRadius: number, dt: number):
     autoInput.z = smoothed.z;
     return false;
   }
-  const obstacles = autoObstacles();
   autoRepathTimer -= dt;
   const targetChanged = !autoPathTarget || Math.hypot(autoPathTarget.x - tx, autoPathTarget.z - tz) > 0.35;
   if (autoRepathTimer <= 0 || targetChanged) {
@@ -12876,14 +13268,27 @@ function autoNavigate(tx: number, tz: number, arriveRadius: number, dt: number):
     autoPath.shift();
   }
 
+  if (autoPath.length === 0 && isBlockedAt(playerState.x, playerState.z, obstacles, 0.34)) {
+    const toCenterDist = Math.hypot(-playerState.x, -playerState.z);
+    if (toCenterDist > 1e-4) {
+      const cdx = -playerState.x / toCenterDist;
+      const cdz = -playerState.z / toCenterDist;
+      const smoothed = stepSmoothVelocity(autoInput.x, autoInput.z, cdx, cdz, dt, 14, 16);
+      autoInput.x = smoothed.x;
+      autoInput.z = smoothed.z;
+      return false;
+    }
+  }
+
+  const steerDt = dt * Math.max(1, autoplaySpeedScale);
   const waypoints = autoPath.length > 0 ? autoPath : [{ x: tx, z: tz }];
   const steer = computeSmoothSteering(
     { x: playerState.x, z: playerState.z },
     waypoints,
     autoInput,
     obstacles,
-    dt,
-    { lookahead: 1.4, turnRate: 11, avoidRadius: 0.72, arriveThreshold: 0.28 },
+    steerDt,
+    { lookahead: 1.4, turnRate: 14, avoidRadius: 0.72, arriveThreshold: 0.28 },
   );
 
   let dx = steer.x;
@@ -12896,13 +13301,22 @@ function autoNavigate(tx: number, tz: number, arriveRadius: number, dt: number):
   }
 
   if (performance.now() < autoNudgeUntil) {
-    // Slide smoothly along the obstacle when wedged rather than snapping 180°.
-    const px = dx;
-    dx = -dz;
-    dz = px;
+    // When nudging near a perimeter wall, steer inward rather than sliding into corners.
+    const nearEdge = Math.abs(playerState.x) > hw - 1.4 || Math.abs(playerState.z) > hh - 1.4;
+    if (nearEdge) {
+      const toCenterLen = Math.max(1e-4, Math.hypot(-playerState.x, -playerState.z));
+      dx = -playerState.x / toCenterLen;
+      dz = -playerState.z / toCenterLen;
+    } else {
+      const px = dx;
+      dx = -dz;
+      dz = px;
+    }
   }
 
-  const smoothed = stepSmoothVelocity(autoInput.x, autoInput.z, dx, dz, dt, 14, 16);
+  // Smoothly brake as we approach tight targets so high-speed runs don't orbit past pickups.
+  const approachGain = distance < arriveRadius + 1.4 ? Math.max(0.35, Math.min(1.0, (distance - arriveRadius + 0.35) / 1.4)) : 1.0;
+  const smoothed = stepSmoothVelocity(autoInput.x, autoInput.z, dx * approachGain, dz * approachGain, steerDt, 16, 18);
   autoInput.x = smoothed.x;
   autoInput.z = smoothed.z;
 
@@ -13356,9 +13770,9 @@ function autoTick(dt: number): void {
 
     autoTrackStuck(dt);
 
-    if (guardDistance > 1.15) {
+    if (guardDistance > 1.48) {
 
-      autoNavigate(guard.mesh.position.x, guard.mesh.position.z, 1.0, dt);
+      autoNavigate(guard.mesh.position.x, guard.mesh.position.z, 1.45, dt);
 
     } else {
 
@@ -13370,7 +13784,7 @@ function autoTick(dt: number): void {
 
     autoAttackTimer -= dt;
 
-    if (guardDistance <= 1.55 && autoAttackTimer <= 0) {
+    if (guardDistance <= 1.75 && autoAttackTimer <= 0) {
       tryAttack();
 
       autoAttackTimer = 0.42;
@@ -13790,7 +14204,7 @@ function cycleNextWeapon(): void {
   const nextId = WEAPON_CYCLE[currentWeaponIdx];
   const equipped = mainChar.equipWeapon(nextId);
   SoundFX.playEchoBell();
-  flashMesh(playerMesh, equipped.def.trailColor, 200);
+  flashMesh(playerMesh, equipped.def.trailColor, 110);
   showToast('Equipped: ' + equipped.def.name + ' (' + equipped.def.damageMultiplier + 'x Dmg)');
 }
 // Animation mixer for Kaelen (rigged GLB)
@@ -13931,6 +14345,14 @@ window.addEventListener('keydown', (e) => {
 
     }
 
+    if (isStoryModalOpen) {
+
+      closeStoryFocalModal();
+
+      return;
+
+    }
+
     if (activeDialogue) {
 
       closeDialogue();
@@ -13942,6 +14364,22 @@ window.addEventListener('keydown', (e) => {
     if (isLoreOpen) {
 
       closeLore();
+
+      return;
+
+    }
+
+    if (isCraftingOpen) {
+
+      toggleCrafting();
+
+      return;
+
+    }
+
+    if (isLoreCodexOpen) {
+
+      toggleLoreCodex();
 
       return;
 
@@ -14131,9 +14569,17 @@ window.addEventListener('keydown', (e) => {
 
   if (k === 'g') throwDistraction();
 
-  // Crafting moved off [C] (shadow-step dash) onto [K].
+  // Crafting in Alchemy Labs ([K]); otherwise toggle Character & Relics Folio ([K]).
 
-  if (k === 'k' && (currentSceneId === 'AL1' || currentSceneId === 'AL2' || currentSceneId === 'AL3')) toggleCrafting();
+  if (k === 'k') {
+    e.preventDefault();
+    if (currentSceneId === 'AL1' || currentSceneId === 'AL2' || currentSceneId === 'AL3') {
+      toggleCrafting();
+    } else {
+      toggleCharacterFolio();
+    }
+    return;
+  }
 
   // Relic: Truth Lens ([Q] hold)
 
@@ -14174,8 +14620,10 @@ window.addEventListener('keydown', (e) => {
           g.isGuarding = false;
           g.guardTimer = 0;
           g.poise = Math.max(0, (g.poise ?? 45) - 35);
+          questRuntime.recordGuardBreak();
+          qaGuardBreaks++;
           spawnDamagePopup(g.mesh.position, 'ECHO SHATTER!', true);
-          flashMesh(g.mesh, 0x38bdf8, 280);
+          flashMesh(g.mesh, 0x38bdf8, 120);
         }
         if (echoBonus > 0) {
           g.hp -= echoBonus;
@@ -14186,6 +14634,7 @@ window.addEventListener('keydown', (e) => {
         }
       }
     }
+    checkAchievements();
 
     showToast('Echo Bell: Resonance Pulse Dispatched');
 
@@ -14320,6 +14769,8 @@ function autoplayQueryMode(): AutoplayMode {
 
 const hadSaveAtBoot = !!localStorage.getItem('veilkeep.save.v1') || !!localStorage.getItem('veilkeep.origin.v1');
 
+let dismissTitleScreen: (() => void) | null = null;
+
 const titlePromise = new Promise<void>((resolve) => {
 
   const screen = document.getElementById('title-screen');
@@ -14335,6 +14786,7 @@ const titlePromise = new Promise<void>((resolve) => {
     resolve();
 
   };
+  dismissTitleScreen = dismissTitle;
 
   if (newBtn) newBtn.addEventListener('click', () => {
 
@@ -15004,7 +15456,11 @@ function getDiagnostics(): {
 
     interactLever: (puzzleId: string, leverId: string) => questRuntime.interactLever(puzzleId, leverId),
 
-    collectPickup: (id: string) => questRuntime.collectPickup(id),
+    collectPickup: (id: string) => {
+      const res = questRuntime.collectPickup(id);
+      if (res.ok) syncActiveRoomLocks();
+      return res;
+    },
     collectShard: (id: string) => questRuntime.collectShard(id),
     memoryShards: () => questRuntime.memoryShards,
     memoryShardCount: () => questRuntime.memoryShardCount,
@@ -15108,6 +15564,8 @@ function getDiagnostics(): {
 
       }
 
+      syncActiveRoomLocks();
+
       saveCheckpoint();
 
       return resolution;
@@ -15115,6 +15573,11 @@ function getDiagnostics(): {
     },
 
     resetRun: (originId = 'ORIGIN_ALCHEMIST') => {
+
+      qaParriesLanded = 0;
+      qaGuardBreaks = 0;
+      qaDodgesTriggered = 0;
+      qaMinEngageDist = null;
 
       inventory.clear();
 
@@ -15319,6 +15782,13 @@ function getDiagnostics(): {
       return { fullVisible, cutawayVisible, firstPersonMode };
     },
 
+    combatMetrics: () => ({
+      parriesLanded: qaParriesLanded,
+      guardBreaks: qaGuardBreaks,
+      dodgesTriggered: qaDodgesTriggered,
+      minEngageDist: qaMinEngageDist,
+    }),
+
   },
 
   auto: {
@@ -15426,7 +15896,7 @@ let autoStatIndex = 0;
 let autoCombatSkillCooldown = 0;
 
 function autoEnsureOriginSelected(): void {
-  const originBtn = document.querySelector<HTMLElement>('[data-origin], #origin-selector button');
+  const originBtn = document.querySelector<HTMLElement>('#origin-selector [data-origin], [data-origin], #origin-selector button');
   if (originBtn) {
     originBtn.click();
     return;
@@ -15512,6 +15982,34 @@ const autoplayHost: AutoplayHost = {
 
   solveOpenPuzzle: () => autoSolveOpenPuzzle(),
 
+  dismissBlockingModal: () => {
+    let dismissed = false;
+    const titleScreen = document.getElementById('title-screen');
+    if (titleScreen && titleScreen.style.display !== 'none') {
+      dismissTitleScreen?.();
+      titleScreen.style.display = 'none';
+      dismissed = true;
+    }
+    if (
+      isPaused ||
+      isMapOpen ||
+      isQuestLogOpen ||
+      isCharFolioOpen ||
+      isInventoryOpen ||
+      isLoreOpen ||
+      isStoryModalOpen ||
+      isCraftingOpen ||
+      isLoreCodexOpen ||
+      isEndingModalOpen
+    ) {
+      closeAllModals();
+      dismissed = true;
+    }
+    return dismissed;
+  },
+
+  isExitCooldownActive: () => exitCooldown > 0,
+
   attack: () => tryAttack(),
 
   parry: () => {
@@ -15528,6 +16026,7 @@ const autoplayHost: AutoplayHost = {
     const dodgeZ = -playerState.z / toCenterLen;
     const started = mainChar.combat.pressDodge(dodgeX, dodgeZ);
     if (started) {
+      qaDodgesTriggered++;
       SoundFX.playShadowStep();
       SoundFX.playDodgeRoll();
       mainChar.combatParticles?.spawnDodgeDust(playerMesh.position, { x: dodgeX, y: 0, z: dodgeZ });
@@ -15553,8 +16052,9 @@ const autoplayHost: AutoplayHost = {
           g.guardTimer = 0;
           g.poise = Math.max(0, (g.poise ?? 45) - 40);
           questRuntime.recordGuardBreak();
+          qaGuardBreaks++;
           spawnDamagePopup(g.mesh.position, 'ECHO SHATTER!', true);
-          flashMesh(g.mesh, 0x38bdf8, 240);
+          flashMesh(g.mesh, 0x38bdf8, 120);
           brokeAny = true;
         }
         g.hp -= echoBonus;
@@ -15601,7 +16101,7 @@ const autoplayHost: AutoplayHost = {
   },
 
   findUnopenedChest: () => {
-    const entry = findNearbyUnopenedChest(currentSceneId, playerState.x, playerState.z, 3.2);
+    const entry = findNearbyUnopenedChest(currentSceneId, playerState.x, playerState.z, 3.2, false);
     if (!entry) return null;
     const cx = entry.spec.position[0];
     const cz = entry.spec.position[2];
@@ -15668,8 +16168,8 @@ const autoplayHost: AutoplayHost = {
   probeClearance: (from, to) => physics.probeClearance(from, to),
 
   nudge: () => {
-
-    autoNudgeUntil = performance.now() + 500;
+    const durationMs = Math.max(70, Math.round(450 / Math.max(1, autoplaySpeedScale)));
+    autoNudgeUntil = performance.now() + durationMs;
 
     autoPath = [];
 
@@ -15687,6 +16187,9 @@ const autoplayHost: AutoplayHost = {
       autoEnsureOriginSelected();
       autoSpendProgressionPoints();
       if (autoEnabled) toggleAutoBattler(false);
+    } else {
+      autoExitTarget = null;
+      autoInput = { x: 0, z: 0 };
     }
     syncAutoplayButton();
     syncTutorialUi();

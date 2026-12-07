@@ -29,7 +29,15 @@ import {
   type AutoProgressState,
   type AutoTask,
 } from '../autobattler/Campaign';
-import { DEFAULT_BOUNDS, doorApproachPoint, findPath, type Bounds, type ObstacleRect, type Point } from '../autobattler/Pathfinder';
+import {
+  DEFAULT_BOUNDS,
+  doorApproachPoint,
+  findPath,
+  hasLineOfSight,
+  type Bounds,
+  type ObstacleRect,
+  type Point,
+} from '../autobattler/Pathfinder';
 
 // ---------------------------------------------------------------- public API
 
@@ -79,6 +87,7 @@ export interface AutoplayGuardInfo {
   telegraphKind?: 'amber_parriable' | 'red_unblockable' | null;
   windupTimer?: number;
   isBossOrElite?: boolean;
+  blockedByObstacle?: boolean;
 }
 
 /**
@@ -122,6 +131,10 @@ export interface AutoplayHost {
    * movement behind it). True when an action was taken.
    */
   solveOpenPuzzle?(): boolean;
+  /** Dismiss any non-puzzle blocking UI modal before running AI steering. */
+  dismissBlockingModal?(): boolean;
+  /** True while an exit cooldown prevents immediate room transition. */
+  isExitCooldownActive?(): boolean;
 
   nearestGuard(): AutoplayGuardInfo | null;
   hasDialogue(): boolean;
@@ -203,6 +216,10 @@ export class AutoplayController {
   private windowStart: Vec3Like | null = null;
   private windowTicks = 0;
   private stuckTicksTotal = 0;
+  private lastTickScene: string | null = null;
+  private lastGoalKey: string | null = null;
+  private prevGoalDist: number | null = null;
+  private lastGoalDist: number | null = null;
 
   private readonly skippedTasks = new Set<string>();
   private readonly bugs: AutoplayBug[] = [];
@@ -240,6 +257,10 @@ export class AutoplayController {
     this.windowStart = this.host.getPosition();
     this.windowTicks = 0;
     this.stuckTicksTotal = 0;
+    this.lastTickScene = this.host.getSceneId();
+    this.lastGoalKey = null;
+    this.prevGoalDist = null;
+    this.lastGoalDist = null;
     this.skippedTasks.clear();
     this.brandLog.length = 0;
     this.actionTimer = 0;
@@ -275,6 +296,9 @@ export class AutoplayController {
     this.isPaused = false;
     this.windowStart = this.host.getPosition();
     this.windowTicks = 0;
+    this.lastGoalKey = null;
+    this.prevGoalDist = null;
+    this.lastGoalDist = null;
     return true;
   }
 
@@ -354,13 +378,30 @@ export class AutoplayController {
       this.finish('ending already open');
       return;
     }
+    this.host.dismissBlockingModal?.();
+    if (this.host.solveOpenPuzzle?.()) {
+      this.lastError = null;
+      this.sampleWatchdog(false);
+      this.idle();
+      return;
+    }
+
+    const scene = this.host.getSceneId();
+    if (scene !== this.lastTickScene) {
+      this.lastTickScene = scene;
+      this.windowStart = this.host.getPosition();
+      this.windowTicks = 0;
+      this.lastGoalKey = null;
+      this.prevGoalDist = null;
+      this.lastGoalDist = null;
+    }
+
     if (this.host.hasDialogue()) {
       this.sampleWatchdog(false);
       this.host.advanceDialogue(dt * this.speedMultiplier);
       return;
     }
 
-    const scene = this.host.getSceneId();
     const state = this.host.getState();
     this.host.markVisited(scene);
     this.host.spendProgression?.();
@@ -401,7 +442,7 @@ export class AutoplayController {
           this.host.interact();
         }
       } else {
-        this.sampleWatchdog(true);
+        this.sampleWatchdog(true, chest);
       }
       return;
     }
@@ -473,7 +514,7 @@ export class AutoplayController {
         }
         return;
       }
-      this.sampleWatchdog(true);
+      this.sampleWatchdog(true, { x: task.x, z: task.z });
       return;
     }
     this.sampleWatchdog(false);
@@ -490,39 +531,71 @@ export class AutoplayController {
   private combat(guard: AutoplayGuardInfo, dt: number): void {
     this.host.faceTarget?.(guard.x, guard.z, dt);
 
-    // Keep clean dueling spacing (~1.4m–1.7m) so the camera frames the enemy
-    // without clipping into their chest mesh.
+    // Steer around obstacles rather than swinging blindly into a wall.
+    if (guard.blockedByObstacle) {
+      this.sampleWatchdog(true, guard);
+      this.host.navigate(guard.x, guard.z, 0.45, dt);
+      return;
+    }
+
+    // 1. Active defensive reaction against enemy telegraphs (Parry / Dodge)
+    if (guard.windupTimer && guard.windupTimer > 0 && guard.distance <= 1.98) {
+      if (guard.telegraphKind === 'red_unblockable' && guard.windupTimer <= 0.44) {
+        if (this.host.dodge?.()) {
+          this.sampleWatchdog(false);
+          this.idle();
+          this.actionTimer = 0.22;
+          return;
+        }
+      } else if (guard.telegraphKind !== 'red_unblockable' && guard.windupTimer <= 0.36) {
+        if (this.host.parry?.()) {
+          this.sampleWatchdog(false);
+          this.idle();
+          this.actionTimer = 0.18;
+          return;
+        }
+      }
+    }
+
+    // 2. Keep clean dueling spacing (~1.38m–1.65m) so the camera frames the enemy
+    // without clipping into their chest mesh in FP view.
     if (guard.distance > 1.65) {
-      this.sampleWatchdog(true);
+      this.sampleWatchdog(true, guard);
       this.host.navigate(guard.x, guard.z, 1.42, dt);
+      return;
+    }
+    if (guard.distance < 1.38) {
+      const here = this.host.getPosition();
+      const dx = here.x - guard.x;
+      const dz = here.z - guard.z;
+      const len = Math.hypot(dx, dz);
+      const ux = len > 0.001 ? dx / len : 0;
+      const uz = len > 0.001 ? dz / len : 1;
+      const bounds = this.host.getBounds?.() ?? DEFAULT_BOUNDS;
+      const targetX = Math.max(bounds.minX, Math.min(bounds.maxX, here.x + ux * 0.35));
+      const targetZ = Math.max(bounds.minZ, Math.min(bounds.maxZ, here.z + uz * 0.35));
+      this.sampleWatchdog(false);
+      this.host.navigate(targetX, targetZ, 0.22, dt);
       return;
     }
     // Standing still inside melee range to duel is not a navigation stall.
     this.sampleWatchdog(false);
     this.idle();
 
-    // 1. Active defensive reaction against enemy telegraphs (Parry / Dodge)
-    if (guard.windupTimer && guard.windupTimer > 0 && guard.windupTimer <= 0.44) {
-      if (guard.telegraphKind === 'red_unblockable') {
-        if (this.host.dodge?.()) {
-          this.actionTimer = 0.22;
-          return;
-        }
-      } else if (this.host.parry?.()) {
-        this.actionTimer = 0.18;
-        return;
-      }
-    }
-
-    // 2. Shatter enemy guard stance immediately with Echo Bell or Heavy Cleave
+    // 3. Shatter enemy guard stance immediately with Echo Bell or Heavy Cleave
     if (guard.isGuarding && this.host.breakGuard?.()) {
       this.actionTimer = 0.28;
       return;
     }
 
-    // 3. Weave skills / tonics and fluid 3-hit melee combos
+    // 4. Weave skills / tonics and fluid 3-hit melee combos (hold attack while enemy windup is imminent)
+    const holdingForTelegraph =
+      !!guard.windupTimer &&
+      guard.windupTimer > 0 &&
+      guard.windupTimer <= 0.40 &&
+      guard.distance <= 1.98;
     this.actionTimer -= dt * this.speedMultiplier;
-    if (guard.distance <= 1.95 && this.actionTimer <= 0) {
+    if (!holdingForTelegraph && guard.distance <= 1.65 && this.actionTimer <= 0) {
       if ((guard.isStunned || guard.isBossOrElite) && this.host.castCombatSkill?.()) {
         this.actionTimer = 0.32;
         return;
@@ -574,12 +647,23 @@ export class AutoplayController {
     const doorDist = Math.hypot(door.x - here.x, door.z - here.z);
     const approachDist = Math.hypot(door.x - approach.x, door.z - approach.z);
 
-    // Once already inside the doorway staging zone, push straight into the
-    // trigger instead of turning backward toward `approach` (prevents doorway
-    // oscillation while waiting out exit cooldowns in single-exit rooms).
-    if (doorDist <= approachDist + 0.22) {
+    const obstacles = this.host.getObstacles();
+    const hasDirectDoorSight =
+      hasLineOfSight({ x: here.x, z: here.z }, door, obstacles) &&
+      this.isWalkableTo(door.x, door.z);
+
+    // Once already inside the doorway staging zone with straight-line clearance,
+    // push straight into the trigger instead of turning backward toward
+    // `approach` (prevents doorway oscillation while waiting out exit
+    // cooldowns in single-exit rooms). When an obstacle blocks direct approach,
+    // fall through to A* pathfinding around it instead of ramming a corner.
+    if (doorDist <= approachDist + 0.35 && hasDirectDoorSight) {
       this.lastError = null;
       this.sampleWatchdog(false);
+      if (this.host.isExitCooldownActive?.()) {
+        this.idle();
+        return;
+      }
       this.host.navigate(door.x, door.z, 0.1, dt);
       return;
     }
@@ -595,11 +679,21 @@ export class AutoplayController {
     }
 
     const arrived = this.host.navigate(targetApproach.x, targetApproach.z, 0.22, dt);
-    this.sampleWatchdog(!arrived);
+    this.sampleWatchdog(!arrived, targetApproach);
     if (arrived) {
       this.lastError = null;
-      // Door triggers sit inside the wall collider; nudge into it directly.
-      this.host.navigate(door.x, door.z, 0.1, dt);
+      if (this.host.isExitCooldownActive?.()) {
+        this.sampleWatchdog(false);
+        this.idle();
+        return;
+      }
+      // Door triggers sit inside the wall collider; nudge into it directly when clear,
+      // otherwise steer around remaining obstacles via A*.
+      if (hasDirectDoorSight || !this.isWalkableTo(door.x, door.z)) {
+        this.host.navigate(door.x, door.z, 0.1, dt);
+      } else {
+        this.host.navigate(door.x, door.z, 0.22, dt);
+      }
     }
   }
 
@@ -699,10 +793,12 @@ export class AutoplayController {
 
   /**
    * Files a P1 when the capsule travels less than 5 cm across 90 consecutive
-   * ticks while the bot is actively steering somewhere.
+   * ticks (or slides laterally without net goal progress) while steering.
    */
-  private sampleWatchdog(moving: boolean): void {
+  private sampleWatchdog(moving: boolean, goalTarget?: Point): void {
     const position = this.host.getPosition();
+    const goalDist = goalTarget ? Math.hypot(goalTarget.x - position.x, goalTarget.z - position.z) : null;
+    this.lastGoalDist = goalDist;
     const input = this.host.getInput?.();
     const actuallySteering = !input || Math.hypot(input.x, input.z) > 0.01;
     // A lore panel, puzzle modal or dialogue freezes the capsule while the bot
@@ -710,24 +806,64 @@ export class AutoplayController {
     if (!moving || !actuallySteering || this.host.isInputBlocked?.()) {
       this.windowStart = position;
       this.windowTicks = 0;
+      this.lastGoalKey = this.currentGoal;
+      this.prevGoalDist = goalDist;
       return;
     }
-    if (!this.windowStart) {
+    if (!this.windowStart || (this.lastGoalKey !== null && this.currentGoal !== this.lastGoalKey)) {
       this.windowStart = position;
       this.windowTicks = 0;
+      this.lastGoalKey = this.currentGoal;
+      this.prevGoalDist = goalDist;
       return;
     }
-    if (distance(position, this.windowStart) >= STUCK_EPSILON_METERS) {
+    if (this.lastGoalKey === null) {
+      this.lastGoalKey = this.currentGoal;
+    }
+    if (this.prevGoalDist === null && goalDist !== null) {
+      this.prevGoalDist = goalDist;
+    }
+    if (
+      this.prevGoalDist !== null &&
+      this.lastGoalDist !== null &&
+      this.lastGoalDist - this.prevGoalDist > 1.5
+    ) {
+      // Target itself relocated/teleported farther away (e.g. Mirror Wraith phasing); re-anchor cleanly.
       this.windowStart = position;
       this.windowTicks = 0;
+      this.prevGoalDist = this.lastGoalDist;
+      return;
+    }
+    const goalImproved =
+      this.prevGoalDist !== null && this.lastGoalDist !== null
+        ? this.prevGoalDist - this.lastGoalDist
+        : null;
+    const displacement = distance(position, this.windowStart);
+    if (
+      displacement >= 1.25 ||
+      (displacement >= STUCK_EPSILON_METERS && (goalImproved === null || goalImproved >= 0.4))
+    ) {
+      this.windowStart = position;
+      this.windowTicks = 0;
+      this.prevGoalDist = this.lastGoalDist;
       return;
     }
     this.windowTicks++;
+    if (
+      this.windowTicks >= 30 &&
+      this.windowTicks % 30 === 0 &&
+      this.windowTicks < STUCK_TICK_LIMIT &&
+      goalImproved !== null &&
+      goalImproved < 0.4
+    ) {
+      this.host.nudge?.();
+    }
     if (this.windowTicks < STUCK_TICK_LIMIT) return;
 
     this.recordStuckBug(position);
     this.windowStart = position;
     this.windowTicks = 0;
+    this.prevGoalDist = this.lastGoalDist;
   }
 
   private recordStuckBug(position: Vec3Like): void {

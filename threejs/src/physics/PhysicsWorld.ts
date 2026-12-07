@@ -138,17 +138,26 @@ export class RapierPhysics {
 
   /** Move the player using camera-relative input and return the new translation. */
   movePlayer(inputX: number, inputZ: number): Vec3 {
-    const pos = this.playerBody.translation();
-    const desired = { x: inputX, y: -0.08, z: inputZ };
-    this.controller.computeColliderMovement(this.playerCollider, desired);
-    const delta = this.controller.computedMovement();
-    this.playerBody.setNextKinematicTranslation({
-      x: pos.x + delta.x,
-      y: pos.y + delta.y,
-      z: pos.z + delta.z,
-    });
-    this.world.step();
-    return this.playerBody.translation();
+    const dist = Math.hypot(inputX, inputZ);
+    const steps = dist > 0.22 ? Math.min(8, Math.ceil(dist / 0.18)) : 1;
+    const stepX = inputX / steps;
+    const stepZ = inputZ / steps;
+    const stepY = -0.08 / steps;
+
+    for (let i = 0; i < steps; i++) {
+      const pos = this.playerBody.translation();
+      const desired = { x: stepX, y: stepY, z: stepZ };
+      this.controller.computeColliderMovement(this.playerCollider, desired);
+      const delta = this.controller.computedMovement();
+      this.playerBody.setNextKinematicTranslation({
+        x: pos.x + delta.x,
+        y: pos.y + delta.y,
+        z: pos.z + delta.z,
+      });
+      this.world.step();
+    }
+
+    return this.getPlayerTranslation();
   }
 
   dispose(): void {

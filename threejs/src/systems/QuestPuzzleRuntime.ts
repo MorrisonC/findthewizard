@@ -111,6 +111,13 @@ export interface OriginLoadout {
 export interface QuestRuntimeSnapshot {
   kills: number;
   humanKills: number;
+  parryCount: number;
+  guardBreakCount: number;
+  dodgeCount: number;
+  chestCount: number;
+  visitedZoneCount: number;
+  maxLevel: number;
+  bossKills: string[];
   skills: Record<string, number>;
   flags: Record<string, boolean | number>;
   completedQuests: string[];
@@ -945,6 +952,13 @@ export class QuestPuzzleRuntime {
     return {
       kills: this.killCount,
       humanKills: this.humanKillCount,
+      parryCount: this.parryCount,
+      guardBreakCount: this.guardBreakCount,
+      dodgeCount: this.dodgeCount,
+      chestCount: this.chestCount,
+      visitedZoneCount: this.visitedZoneCount,
+      maxLevel: this.maxLevel,
+      bossKills: [...this.bossKills],
       skills: Object.fromEntries(this.skills),
       flags: Object.fromEntries(this.flags),
       completedQuests: [...this.completedQuests],
@@ -964,6 +978,13 @@ export class QuestPuzzleRuntime {
 
     this.killCount = Math.max(0, Number(data.kills ?? 0));
     this.humanKillCount = Math.max(0, Number(data.humanKills ?? 0));
+    this.parryCount = Math.max(0, Number(data.parryCount ?? 0));
+    this.guardBreakCount = Math.max(0, Number(data.guardBreakCount ?? 0));
+    this.dodgeCount = Math.max(0, Number(data.dodgeCount ?? 0));
+    this.chestCount = Math.max(0, Number(data.chestCount ?? 0));
+    this.visitedZoneCount = Math.max(1, Number(data.visitedZoneCount ?? 1));
+    this.maxLevel = Math.max(1, Number(data.maxLevel ?? 1));
+    for (const id of data.bossKills ?? []) this.bossKills.add(id);
     for (const [name, level] of Object.entries(data.skills ?? {})) this.setSkill(name, Number(level));
     for (const [id, value] of Object.entries(data.flags ?? {})) this.flags.set(id, value);
     for (const id of data.completedQuests ?? []) this.completedQuests.add(id);
@@ -991,6 +1012,13 @@ export class QuestPuzzleRuntime {
     this.mirrorDegrees = 0;
     this.killCount = 0;
     this.humanKillCount = 0;
+    this.parryCount = 0;
+    this.guardBreakCount = 0;
+    this.dodgeCount = 0;
+    this.chestCount = 0;
+    this.visitedZoneCount = 1;
+    this.maxLevel = 1;
+    this.bossKills.clear();
     this.jam = null;
     for (const p of this.legacyPuzzles.values()) {
       p.currentProgress = [];

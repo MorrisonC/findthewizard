@@ -35,7 +35,7 @@ export const FORTRESS_EXITS: Record<string, DoorDef[]> = {
   ],
   GH1: [
     { x: 0, z: 5.0, to: 'OW1', requires: [] },
-    { x: 0, z: -4.8, to: 'MZ1', requires: [], spawn: { x: 0, y: 0.6, z: 2 } },
+    { x: -1.1, z: -4.8, to: 'MZ1', requires: [], spawn: { x: 0, y: 0.6, z: 2 } },
     { x: 0, z: -5.0, to: 'GH2', requires: ['ITEM_IRON_NAIL'] },
     { x: -5.0, z: 0, to: 'GH4', requires: [] },
     { x: 5.0, z: 0, to: 'BT1', requires: [] },

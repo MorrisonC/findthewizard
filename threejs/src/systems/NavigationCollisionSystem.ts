@@ -109,7 +109,13 @@ const ROOM_PROP_COLLIDERS: Record<string, readonly PropColliderSpec[]> = {
   RS5: [prop(3.6, -2.0, 0.7, 0.7, 'escher_anchor')],
   RS6: [prop(3.6, -2.0, 0.7, 0.7, 'escher_anchor')],
   RC1: [prop(-3.6, -3.4, 0.7, 0.7, 'escher_anchor')],
-  RC9: [prop(3.6, -2.0, 0.7, 0.7, 'escher_anchor')],
+  RC9: [
+    prop(3.6, -2.0, 0.7, 0.7, 'escher_anchor'),
+    prop(-7, 0, 0.42, 0.42, 'gravity_lever_w', 0.8),
+    prop(7, 0, 0.42, 0.42, 'gravity_lever_e', 0.8),
+    prop(-3.2, -7.0, 0.42, 0.42, 'gravity_lever_n', 0.8),
+    prop(3.2, 7.0, 0.42, 0.42, 'gravity_lever_s', 0.8),
+  ],
   B1: [prop(-3.8, 3.3, 0.85, 0.6, 'armory_rack')],
   CR1: [prop(-3.6, -3.4, 0.7, 0.7, 'chronomantic_astrolabe')],
   MS3: [prop(3.6, -3.3, 0.85, 0.6, 'glass_armonica')],
@@ -120,9 +126,17 @@ const ROOM_PROP_COLLIDERS: Record<string, readonly PropColliderSpec[]> = {
   PB3: [prop(-3.8, -2.0, 0.85, 0.6, 'warden_desk')],
   PB4: [prop(-3.8, -2.0, 0.85, 0.6, 'warden_desk')],
   MZ1: [
-    prop(3.4, 0, 0.65, 0.65, 'starmap_pedestal'),
-    prop(-5.5, -9.0, 0.45, 1.8, 'hedge_row_nw', 2.2),
-    prop(5.5, -9.0, 0.45, 1.8, 'hedge_row_ne', 2.2),
+    prop(3.4, 0, 0.55, 0.55, 'starmap_pedestal', 1.5),
+    prop(-5.5, -9, 0.45, 2.0, 'hedge_row_nw', 2.2),
+    prop(5.5, -9, 0.45, 2.0, 'hedge_row_ne', 2.2),
+    prop(-5.5, -3, 0.45, 2.0, 'hedge_row_cw', 2.2),
+    prop(5.5, -3, 0.45, 2.0, 'hedge_row_ce', 2.2),
+    prop(-5.5, 3, 0.45, 2.0, 'hedge_row_sw_mid', 2.2),
+    prop(5.5, 3, 0.45, 2.0, 'hedge_row_se_mid', 2.2),
+    prop(-5.5, 9, 0.45, 2.0, 'hedge_row_sw', 2.2),
+    prop(5.5, 9, 0.45, 2.0, 'hedge_row_se', 2.2),
+    prop(-2.4, -13.0, 0.38, 0.4, 'arch_pillar_nw', 2.6),
+    prop(2.4, -13.0, 0.38, 0.4, 'arch_pillar_ne', 2.6),
   ],
   HM1: [
     prop(-3.8, -2.6, 0.55, 0.55, 'mirror_frame_nw'),
@@ -204,8 +218,8 @@ export function canInteractLineOfSight(params: InteractLineOfSightParams): {
     if (centerDist <= clearance) return false;
     // Ignore compact prop colliders that directly contain the target point so
     // an NPC or chest near its own counter isn't self-blocked from the front,
-    // while still keeping walls/hedges (hx or hz > 1.5) intact.
-    const isCompactProp = Math.max(o.hx, o.hz) <= 1.5;
+    // while still keeping walls/hedges (hx or hz > 1.35) intact.
+    const isCompactProp = Math.max(o.hx, o.hz) <= 1.35;
     if (
       isCompactProp &&
       Math.abs(params.targetX - o.x) <= o.hx + 0.1 &&

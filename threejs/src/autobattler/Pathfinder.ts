@@ -401,26 +401,24 @@ export function findPath(
   if (Math.hypot(goal.x - start.x, goal.z - start.z) <= arriveRadius) return [];
   if (hasLineOfSight(start, goal, obstacles, radius)) return [{ x: goal.x, z: goal.z }];
 
-  const margin = Math.max(1.5, radius * 2 + cell);
-  if (
-    start.x < bounds.minX || start.x > bounds.maxX ||
-    goal.x < bounds.minX || goal.x > bounds.maxX ||
-    start.z < bounds.minZ || start.z > bounds.maxZ ||
-    goal.z < bounds.minZ || goal.z > bounds.maxZ
-  ) {
-    bounds = {
-      minX: Math.min(bounds.minX, start.x - margin, goal.x - margin),
-      maxX: Math.max(bounds.maxX, start.x + margin, goal.x + margin),
-      minZ: Math.min(bounds.minZ, start.z - margin, goal.z - margin),
-      maxZ: Math.max(bounds.maxZ, start.z + margin, goal.z + margin),
-    };
-  }
+  const clampPoint = (p: Point): Point => ({
+    x:
+      bounds.maxX - bounds.minX > 0.2
+        ? Math.min(bounds.maxX - 0.1, Math.max(bounds.minX + 0.1, p.x))
+        : (bounds.minX + bounds.maxX) * 0.5,
+    z:
+      bounds.maxZ - bounds.minZ > 0.2
+        ? Math.min(bounds.maxZ - 0.1, Math.max(bounds.minZ + 0.1, p.z))
+        : (bounds.minZ + bounds.maxZ) * 0.5,
+  });
+  const clampedStart = clampPoint(start);
+  const clampedGoal = clampPoint(goal);
 
   const blocked = (x: number, z: number): boolean => isBlockedAt(x, z, obstacles, radius);
   const { nx, nz } = cellCount(bounds, cell);
   const stride = nx + 1;
-  const startCell = nearestWalkableCell(start, bounds, cell, blocked, goal);
-  const goalCell = nearestWalkableCell(goal, bounds, cell, blocked, start);
+  const startCell = nearestWalkableCell(clampedStart, bounds, cell, blocked, clampedGoal);
+  const goalCell = nearestWalkableCell(clampedGoal, bounds, cell, blocked, clampedStart);
   if (!startCell || !goalCell) return [];
 
   const open = new Map<number, GridNode>();

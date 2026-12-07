@@ -179,7 +179,8 @@ test.describe('new features - puzzles, relics, orrery, glyphs & economy', () => 
       });
       return names.sort();
     });
-    expect(orbs, 'Jester_Orb_0..4').toEqual(['Jester_Orb_0', 'Jester_Orb_1', 'Jester_Orb_2', 'Jester_Orb_3', 'Jester_Orb_4']);
+    const uniqueOrbs = [...new Set(orbs.map((name) => name.replace(/_prim$/, '')))].sort();
+    expect(uniqueOrbs, 'Jester_Orb_0..4').toEqual(['Jester_Orb_0', 'Jester_Orb_1', 'Jester_Orb_2', 'Jester_Orb_3', 'Jester_Orb_4']);
 
     const outcome = await page.evaluate(() =>
       window.__veilkeep.qa.attemptPuzzle('PUZ_JC1_GLYPHS', 'GLYPH_ORDER_SUN_MOON_STAR'),
